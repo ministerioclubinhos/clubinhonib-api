@@ -442,7 +442,7 @@ e-mail:
       `JWT_SECRET`, e trocar o JWT invalidaria os links já enviados
 - [ ] Rodar a migration `AddUserNoticesUnsubscribedAt1788487683714` fora do
       ambiente local (só foi aplicada no banco de desenvolvimento)
-- [ ] Avisar a equipe que `DB_SYNCHRONIZE` agora nasce `false`: entidade nova
+- [ ] Avisar a equipe que a sincronização automática do schema foi removida (não existe mais `DB_SYNCHRONIZE`): entidade nova
       exige migration gerada pelo CLI, conforme
       [`AI_DATABASE_CHANGE_REQUIREMENTS.md`](../AI_DATABASE_CHANGE_REQUIREMENTS.md)
 - [ ] Acompanhar o volume de envio: os avisos passaram a sair um por

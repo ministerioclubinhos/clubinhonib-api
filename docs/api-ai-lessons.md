@@ -384,7 +384,7 @@ Os erros de negócio usam `AppException` com `ErrorCode` `LESSON_93xx`, e as fal
 
 - Não há endpoint para editar tema, semana ou referência da lição após a criação.
 - Trilha de auditoria: as ações são registradas em log estruturado; uma tabela `lesson_events` exige mudança de schema.
-- Schema: índice único duplicado em `week_material_pages.source_lesson_id` e `DB_SYNCHRONIZE` ligado por padrão em `database.module.ts`.
+- Schema: índice único duplicado em `week_material_pages.source_lesson_id`.
 - A busca de duplicatas examina as 50 páginas mais recentes que casam com os fragmentos do título.
 - A publicação dispara o e-mail de aviso imediatamente; falta um parâmetro `announce` no serviço de materiais semanais.
 - Gemini não envia `maxOutputTokens`.

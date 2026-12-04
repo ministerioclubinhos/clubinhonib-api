@@ -15,7 +15,7 @@ The migration infrastructure now exists and has been validated:
 | CLI `DataSource` | `src/database/data-source.ts` |
 | Entity list shared by app and CLI | `src/database/entities.ts` |
 | Versioned migration output | `src/database/migrations/` |
-| `synchronize` | `false` by default; `DB_SYNCHRONIZE=true` opts in and logs a warning |
+| `synchronize` | always `false` (`src/database/database-options.ts`); there is no environment variable to turn it on, and the application never runs migrations at boot |
 | Local commands | `db:local:migration:generate`, `db:local:migration:deploy`, `db:local:migration:status`, `db:local:migration:revert` |
 | Disposable-database guard | the `DataSource` refuses a non-local `DB_HOST` unless `DB_MIGRATION_ALLOW_REMOTE=true` |
 

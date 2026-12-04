@@ -2,7 +2,7 @@ import { Module, Logger } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { DatabaseLoggerService } from './database-logger.service';
-import { DATABASE_ENTITIES } from '../src/database/entities';
+import { buildDatabaseOptions } from '../src/database/database-options';
 
 @Module({
   imports: [
@@ -15,25 +15,7 @@ import { DATABASE_ENTITIES } from '../src/database/entities';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
         const logger = new Logger('DatabaseModule');
-        const dbConfig = {
-          type: 'mysql' as const,
-          host: configService.get<string>('DB_HOST', 'localhost'),
-          port: configService.get<number>('DB_PORT', 3306),
-          username: configService.get<string>('DB_USERNAME', 'root'),
-          password: configService.get<string>('DB_PASSWORD', ''),
-          database: configService.get<string>('DB_NAME', 'test'),
-          entities: DATABASE_ENTITIES,
-          /** Durante esta fase do produto, mudanças nas entidades são
-           * sincronizadas automaticamente pelo TypeORM na inicialização. */
-          synchronize:
-            configService.get<string>('DB_SYNCHRONIZE', 'true') === 'true',
-        };
-
-        if (dbConfig.synchronize) {
-          logger.warn(
-            'DB_SYNCHRONIZE=true: mudanças nas entidades serão aplicadas automaticamente.',
-          );
-        }
+        const dbConfig = buildDatabaseOptions(configService);
 
         logger.debug(`Tentando conectar ao banco de dados MySQL:
            → Host: ${dbConfig.host}
