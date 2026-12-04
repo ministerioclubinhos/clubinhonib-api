@@ -167,7 +167,7 @@ file receives real objects.
 ## Redis / all AI requests
 
 - Prepare locally: `ENV_FILE=env/local.env npm run redis:local:ensure` (or root `./run.sh local`). Repeat to confirm reuse; no environment files or existing data are rewritten.
-- Set identical `REDIS_URL`, `AI_QUEUE_PREFIX` and `AI_QUEUE_CONCURRENCY` across replicas of one environment, distinct namespaces between environments.
+- Set identical `REDIS_URL` and `AI_QUEUE_CONCURRENCY` across replicas of one environment; every key carries the fixed `clubinho:` prefix (not configurable), and environments are separated by Redis database number.
 - Run `npm test -- --runInBand src/shared/providers/ai-queue` with mocked external services.
 - Check Redis persistence and `noeviction` before deploying. Do not clear application queues to resolve a stalled job; observe lock recovery and deadlines.
 - For a manual concurrency smoke check, use an isolated queue prefix and a fake transport (no paid provider calls), start two workers, enqueue mixed-feature requests and confirm one active call globally.

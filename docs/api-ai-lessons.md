@@ -215,7 +215,7 @@ Todas as etapas recebem a mesma política genérica de qualidade. As etapas deri
 
 Adicionado em 2026-11-12. O estado da geração continua no MySQL (etapa `GENERATING`, lease, checkpoint): é ele que decide se uma etapa está gerando e é ele que retoma o trabalho. O Redis guarda só o **andamento**, para as telas.
 
-- **Registro.** Um por lição (uma lição gera uma etapa por vez), em `<AI_QUEUE_PREFIX>:lesson-generation:<lessonId>`, com índice em `<AI_QUEUE_PREFIX>:lesson-generation:active`. Usa o mesmo `REDIS_URL` da fila de IA, em conexão própria.
+- **Registro.** Um por lição (uma lição gera uma etapa por vez), em `clubinho:lesson-generation:<lessonId>`, com índice em `clubinho:lesson-generation:active`. Usa o mesmo `REDIS_URL` da fila de IA, em conexão própria.
 - **Fases** (`LessonGenerationPhase`): `WRITING` (texto e validações), `IMAGES` (uma imagem por vez), `SAVING` (gravação da versão).
 - **Contagem.** `totalImages` começa com a quantidade pedida (`visualQuantity`) e passa a ser a quantidade planejada quando o texto fica pronto. `completedImages` sobe a cada upload confirmado no checkpoint; imagens reaproveitadas de uma tentativa interrompida já entram contadas.
 - **Percentual.** O texto vale um passo e cada imagem outro: `(textoPronto + completedImages) / (totalImages + 1)`, limitado a 99 até a gravação terminar. Etapa sem imagens devolve `percent: null` — não há o que contar.

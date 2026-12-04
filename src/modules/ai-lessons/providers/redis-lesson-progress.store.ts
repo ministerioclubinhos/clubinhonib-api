@@ -22,8 +22,7 @@ export class RedisLessonProgressStore
 
   constructor(config: ConfigService) {
     this.url = config.get<string>('REDIS_URL') || AI_QUEUE.redisUrl;
-    const prefix = config.get<string>('AI_QUEUE_PREFIX') || AI_QUEUE.prefix;
-    this.root = `${prefix}:${LESSON_GENERATION_PROGRESS.namespace}`;
+    this.root = `${AI_QUEUE.prefix}:${LESSON_GENERATION_PROGRESS.namespace}`;
   }
 
   onModuleDestroy(): void {

@@ -9,7 +9,6 @@ Rotas, permissões, snapshots, seleção de modelo e regras de publicação não
 | Variável | Padrão | Significado |
 | --- | --- | --- |
 | `REDIS_URL` | `redis://127.0.0.1:6379/0` | Conexão Redis; `redis://` e `rediss://`, usuário/senha e número do banco opcionais. |
-| `AI_QUEUE_PREFIX` | `clubinho` | Namespace compartilhado pelas réplicas do mesmo ambiente; use prefixos/bancos diferentes para ambientes diferentes. Letras, dígitos, `_`, `-`. |
 | `AI_QUEUE_CONCURRENCY` | `1` | Máximo global de chamadas simultâneas a provedores, 1–20. Configure o mesmo valor em todas as réplicas. |
 | `AI_QUEUE_WAIT_MS` | `900000` | Orçamento de espera na fila, 1–86400000 ms, somado ao timeout HTTP do provedor. |
 
