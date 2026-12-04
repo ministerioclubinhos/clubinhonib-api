@@ -59,7 +59,7 @@ diferente das 23.
 2. **Valkey compartilhado fora do alcance.** No compose, `clubinho-api` está só
    em `edge` e `nib-net`; o Valkey está em `cache-net`. Falta `cache-net` no
    serviço (e `depends_on` do Valkey).
-3. **`clubinho.env` de produção sem `REDIS_URL`**. Sem
+3. **`clubinho.env` de produção sem `REDIS_URL` e `AI_QUEUE_PREFIX=clubinho`**. Sem
    `REDIS_URL` a API usa `redis://127.0.0.1:6379/0` dentro do container e a fila
    de IA fica indisponível. Faltam no arquivo (comparado a `prod.env.example`):
    `REDIS_URL`, `AI_QUEUE_*` (menos prefixo), `AI_LESSONS_MAX_CONCURRENT_GENERATIONS`,
@@ -78,7 +78,7 @@ diferente das 23.
 
 ## Chaves no Valkey
 
-Todas as chaves da API usam o prefixo fixo `clubinho:` (não configurável, sem variável de ambiente): o
+Todas as chaves da API usam o prefixo `clubinho:` (`AI_QUEUE_PREFIX=clubinho`; qualquer valor que não comece com `clubinho` derruba a fila): o
 BullMQ (`clubinho:llm-requests:*`), `clubinho:llm-producer:*`,
 `clubinho:llm-cancel:*`, `clubinho:llm-result:*` e
 `clubinho:lesson-generation:*`. O código não usa `FLUSHDB`, `FLUSHALL`, `KEYS`,

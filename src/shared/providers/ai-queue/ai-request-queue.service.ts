@@ -53,9 +53,13 @@ export class AiRequestQueueService implements OnModuleInit, OnModuleDestroy {
     config: ConfigService,
     private readonly processor: AiRequestProcessor,
   ) {
-    // Fixed on purpose: one Valkey/Redis serves every application, and the
-    // `clubinho:` prefix is what keeps these keys away from the others.
-    const prefix = AI_QUEUE.prefix;
+    // One Valkey/Redis serves every application: the prefix must always start
+    // with `clubinho` so these keys never meet another application's.
+    const prefix = config.get<string>('AI_QUEUE_PREFIX') || AI_QUEUE.prefix;
+    if (!/^clubinho(?:[:_-][a-zA-Z0-9_-]+)?$/.test(prefix))
+      throw new Error(
+        'AI_QUEUE_PREFIX deve ser "clubinho" ou começar com "clubinho-".',
+      );
     this.settings = {
       connection: redisConnection(
         config.get<string>('REDIS_URL') || AI_QUEUE.redisUrl,
