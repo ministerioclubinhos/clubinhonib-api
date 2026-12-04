@@ -58,9 +58,10 @@ cp env/local.env.example env/local.env
 
 ### Não lidas pelo código, mas necessárias
 
-- `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`: o SDK da AWS lê direto do
-  ambiente. Em desenvolvimento são obrigatórias; **em produção não devem
-  existir**, porque o container usa a IAM Task Role do ECS.
+- `AWS_S3_ROLE_ARN` (lida pelo código): role da conta clubinho que a API assume
+  para acessar o bucket, sem chaves de acesso (`AWS_ACCESS_KEY_ID` e
+  `AWS_SECRET_ACCESS_KEY` não existem mais). Em produção quem assume é a role da
+  instância (conta-aws); em desenvolvimento, o perfil padrão da AWS CLI.
 - `DOMAIN_NAME`: usada só pelo workflow de deploy, não pela aplicação.
 
 ### Removidas

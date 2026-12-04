@@ -59,7 +59,7 @@ diferente das 23.
 2. **Valkey compartilhado fora do alcance.** No compose, `clubinho-api` está só
    em `edge` e `nib-net`; o Valkey está em `cache-net`. Falta `cache-net` no
    serviço (e `depends_on` do Valkey).
-3. **`clubinho.env` de produção sem `REDIS_URL` e `AI_QUEUE_PREFIX=clubinho`**. Sem
+3. **`clubinho.env` de produção sem `REDIS_URL`, `AI_QUEUE_PREFIX=clubinho` e `AWS_S3_ROLE_ARN=arn:aws:iam::697760557838:role/clubinho-api-storage`** (sem a role, a API usa a role da instância e o bucket da conta clubinho responde AccessDenied). Sem
    `REDIS_URL` a API usa `redis://127.0.0.1:6379/0` dentro do container e a fila
    de IA fica indisponível. Faltam no arquivo (comparado a `prod.env.example`):
    `REDIS_URL`, `AI_QUEUE_*` (menos prefixo), `AI_LESSONS_MAX_CONCURRENT_GENERATIONS`,

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
+import { fromTemporaryCredentials } from '@aws-sdk/credential-providers';
 import {
   S3Client,
   PutObjectCommand,
@@ -26,11 +27,26 @@ export class AwsS3Service {
       this.logger.error('AWS_S3_BUCKET_NAME not defined');
     }
 
-    // Credenciais resolvidas automaticamente pelo SDK:
-    // - Em produção (ECS): IAM Role da task via instance metadata
-    // - Em desenvolvimento: variáveis de ambiente AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
+    // Sem chaves de acesso: o bucket é da conta clubinho e a API roda na
+    // conta-aws. Quem chama (role da instância em produção, o usuário do perfil
+    // padrão em desenvolvimento) assume a role da conta clubinho, com
+    // credenciais temporárias renovadas pelo SDK. Sem a role configurada, cai
+    // na cadeia padrão (útil para testes e para a mesma conta).
+    const roleArn = this.configService.get<string>('AWS_S3_ROLE_ARN');
     this.s3Client = new S3Client({
       region: this.region,
+      ...(roleArn
+        ? {
+            credentials: fromTemporaryCredentials({
+              params: {
+                RoleArn: roleArn,
+                RoleSessionName: 'clubinho-api-storage',
+                DurationSeconds: 3600,
+              },
+              clientConfig: { region: this.region },
+            }),
+          }
+        : {}),
     });
   }
 

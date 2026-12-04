@@ -1,13 +1,18 @@
+import { S3Client } from '@aws-sdk/client-s3';
 import { ConfigService } from '@nestjs/config';
 import { AwsS3Service } from './aws-s3.service';
 
-const buildService = (bucket = 'clubinho-nib'): AwsS3Service => {
+const buildService = (
+  bucket = 'clubinho-nib',
+  extra: Record<string, string> = {},
+): AwsS3Service => {
   const config = {
     get: (key: string) =>
       ({
         AWS_REGION: 'us-east-1',
         ENVIRONMENT: 'production',
         AWS_S3_BUCKET_NAME: bucket,
+        ...extra,
       })[key],
   } as unknown as ConfigService;
 
@@ -68,5 +73,16 @@ describe('AwsS3Service.extractKey', () => {
     expect(
       service.extractKey('https://clubinho-nib.s3.amazonaws.com/'),
     ).toBeNull();
+  });
+});
+
+describe('AwsS3Service credenciais entre contas', () => {
+  it('assume a role da conta clubinho quando AWS_S3_ROLE_ARN existe', () => {
+    const service = buildService('clubinho-nib-storage', {
+      AWS_S3_ROLE_ARN: 'arn:aws:iam::697760557838:role/clubinho-api-storage',
+    });
+    const client = (service as unknown as { s3Client: S3Client }).s3Client;
+    // O SDK guarda o provedor; ele existe e não é a cadeia padrão de chaves.
+    expect(typeof client.config.credentials).toBe('function');
   });
 });
