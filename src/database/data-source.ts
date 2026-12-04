@@ -1,4 +1,6 @@
 import { config as loadEnv } from 'dotenv';
+import { extname, join } from 'node:path';
+
 import { DataSource } from 'typeorm';
 
 import { DATABASE_ENTITIES } from './entities';
@@ -39,6 +41,17 @@ if (!LOCAL_HOSTS.includes(host) && !ALLOW_REMOTE) {
   );
 }
 
+/**
+ * Migrations ao lado deste arquivo, na extensão em que ele está rodando: `.ts`
+ * pelo ts-node em desenvolvimento e `.js` na imagem de produção, que só tem o
+ * `dist` compilado.
+ */
+const MIGRATIONS_GLOB = join(
+  __dirname,
+  'migrations',
+  `*${extname(__filename)}`,
+);
+
 // Uma única exportação de `DataSource`: o CLI recusa o arquivo que exporta
 // mais de uma, e a exportação nomeada mais a padrão contavam como duas.
 export default new DataSource({
@@ -49,7 +62,7 @@ export default new DataSource({
   password: process.env.DB_PASSWORD ?? '',
   database: process.env.DB_NAME ?? 'test',
   entities: DATABASE_ENTITIES,
-  migrations: ['src/database/migrations/*.ts'],
+  migrations: [MIGRATIONS_GLOB],
   // O CLI nunca sincroniza: quem altera o schema é a migration gerada.
   synchronize: false,
   migrationsTableName: 'migrations',
