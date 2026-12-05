@@ -147,7 +147,7 @@ so the flag never depends on the use case remembering to consult it.
 A new e-mail requires all five, and the first three do not compile without each
 other: a value in `EmailNotification`; an `email_`-prefixed key in
 `FeatureFlagKeys`; the pair in `EMAIL_NOTIFICATION_FLAGS`; the flag seeded in
-`DEFAULT_FEATURE_FLAGS` with `enabled: true` and empty `targetRoles`; and the
+`DEFAULT_FEATURE_FLAGS` with `enabled: false` (only password recovery is seeded on) and empty `targetRoles`; and the
 send method routed through `dispatch`/`dispatchBulk`. Flags are seeded enabled
 because the flag exists to turn an e-mail **off**, and seeding them off would
 silence working notifications — password recovery included — on the first boot
