@@ -14,8 +14,9 @@ Mapa para o primeiro deploy da versão nova sobre o banco de produção
   `email_password_recovery` (ligada). Flag ausente no banco também vale desligada
   (só a recuperação de senha envia). Ligar um aviso é um ato no painel, e leva
   até 1 minuto para valer (cache).
-- A migration `AlignSchemaWithCurrentEntities` remove a coluna
-  `feature_flags.environment` (vazia hoje).
+- A migration `AlignSchemaBeforeClubMeetingRecurrenceWindow` troca a coluna
+  `feature_flags.environment` por `target_roles` (json): o conteúdo antigo da
+  coluna se perde, e hoje a tabela está vazia.
 - O gate de várias flags existe só no front (`children_area`, `club_control`,
   `statistics`); a API as guarda apenas onde indicado abaixo.
 
