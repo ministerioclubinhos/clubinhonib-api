@@ -1,3 +1,4 @@
+import { DEFAULT_FEATURE_FLAGS } from './constants';
 import { UserRole } from 'src/core/auth/auth.types';
 
 import { FeatureFlagEntity } from './entities/feature-flag.entity';
@@ -147,5 +148,15 @@ describe('isTargetedForRole', () => {
     const flag = buildFlag({ targetRoles: ['admin'] });
 
     expect(isTargetedForRole(flag, ' Admin ')).toBe(true);
+  });
+});
+
+describe('flags de e-mail de fábrica', () => {
+  it('só a recuperação de senha nasce ligada', () => {
+    const ligadas = DEFAULT_FEATURE_FLAGS.filter(
+      (flag) => flag.key.startsWith('email_') && flag.enabled,
+    ).map((flag) => flag.key);
+
+    expect(ligadas).toEqual(['email_password_recovery']);
   });
 });

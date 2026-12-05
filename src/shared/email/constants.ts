@@ -163,7 +163,16 @@ export const EMAIL_NOTIFICATION_FLAGS = {
  *
  * A flag existe para **desligar** um envio, e desligar é um ato deliberado.
  */
-export const EMAIL_SEND_WHEN_FLAG_MISSING = true;
+export const EMAIL_SEND_WHEN_FLAG_MISSING = false;
+
+/**
+ * Os únicos e-mails que saem quando a flag não está no banco: os de acesso à
+ * conta. Todos os demais nascem desligados e só saem depois de ligados no
+ * painel; a recuperação de senha tranca as pessoas para fora se falhar.
+ */
+export const EMAIL_SEND_WHEN_FLAG_MISSING_KEYS: ReadonlySet<string> = new Set([
+  FeatureFlagKeys.EMAIL_PASSWORD_RECOVERY,
+]);
 
 /** Validade dos links enviados, em minutos. */
 export const EMAIL_LINK_TTL_MINUTES = {

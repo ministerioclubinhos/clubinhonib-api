@@ -67,6 +67,7 @@ import {
   EMAIL_NOTIFICATION_FLAGS,
   EMAIL_NOTIFICATIONS_FOR_INACTIVE,
   EMAIL_SEND_WHEN_FLAG_MISSING,
+  EMAIL_SEND_WHEN_FLAG_MISSING_KEYS,
   UNSUBSCRIBE_PATH,
 } from './constants';
 import { UnsubscribeTokenService } from './unsubscribe-token.service';
@@ -106,7 +107,8 @@ export class EmailService {
     const key = EMAIL_NOTIFICATION_FLAGS[notification];
     const enabled = await this.featureFlags.isSwitchedOn(
       key,
-      EMAIL_SEND_WHEN_FLAG_MISSING,
+      EMAIL_SEND_WHEN_FLAG_MISSING ||
+        EMAIL_SEND_WHEN_FLAG_MISSING_KEYS.has(key),
     );
 
     if (!enabled) {

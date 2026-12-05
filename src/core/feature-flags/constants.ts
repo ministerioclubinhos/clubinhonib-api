@@ -350,7 +350,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Senha Alterada',
     description:
       'Aviso de que a senha da conta mudou. É como a pessoa descobre uma troca que não foi ela quem fez.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -358,7 +358,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Confirmação de Endereço',
     description:
       'Envio do link que confirma o e-mail e ativa o acesso. Desligar impede novos cadastros de concluírem.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -366,7 +366,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Aviso de Novo Contato',
     description:
       'Aviso à coordenação quando alguém escreve pelo formulário de contato.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -374,7 +374,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Comentário de Foto Reprovado',
     description:
       'Avisa o autor sobre a reprovação de um comentário de foto do feed, com o motivo. Não controla o aviso no sininho.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -382,14 +382,14 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Aviso de Novo Comentário',
     description:
       'Aviso à coordenação quando um professor posta um comentário na Área do Professor.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
     key: 'email_site_feedback_notification',
     name: 'E-mail: Aviso de Nova Avaliação',
     description: 'Aviso à coordenação quando o site recebe uma avaliação.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -397,7 +397,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Aviso de Nova Ideia',
     description:
       'Aviso à coordenação quando uma ideia é compartilhada pelo site.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -405,14 +405,14 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Aviso de Novas Imagens',
     description:
       'Aviso à coordenação quando imagens do Clubinho são compartilhadas pelo site.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
     key: 'email_new_user_registration',
     name: 'E-mail: Aviso de Novo Pré-cadastro',
     description: 'Aviso à coordenação quando alguém faz pré-cadastro no site.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -420,28 +420,28 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Novo Material da Semana',
     description:
       'Aviso a toda a base quando um material da semana entra no ar.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
     key: 'email_event_created',
     name: 'E-mail: Novo Evento na Agenda',
     description: 'Aviso a toda a base quando um evento entra na agenda.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
     key: 'email_event_updated',
     name: 'E-mail: Evento Atualizado',
     description: 'Aviso a toda a base quando um evento da agenda muda.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
     key: 'email_event_cancelled',
     name: 'E-mail: Evento Cancelado',
     description: 'Aviso a toda a base quando um evento sai da agenda.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -449,7 +449,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Endereço de Login Trocado',
     description:
       'Aviso ao endereço ANTIGO quando o e-mail de login muda. É como a pessoa descobre uma troca que não foi ela quem fez.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -457,7 +457,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Cadastro Aprovado',
     description:
       'Aviso à pessoa de que o pré-cadastro dela foi liberado e o acesso já funciona.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -465,7 +465,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Papel Alterado',
     description:
       'Aviso à pessoa de que o papel dela mudou. Trocar de papel também desfaz o vínculo com o clubinho.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -473,14 +473,14 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Conta Desativada',
     description:
       'Aviso à pessoa de que o acesso foi suspenso. Reversível pela coordenação.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
     key: 'email_account_deleted',
     name: 'E-mail: Conta Excluída',
     description: 'Aviso à pessoa de que a conta foi removida em definitivo.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -488,14 +488,14 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Conta Criada pela Coordenação',
     description:
       'Boas-vindas com o link para a pessoa definir a própria senha.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
     key: 'email_informative_published',
     name: 'E-mail: Novo Informativo',
     description: 'Aviso a toda a base quando um informativo é publicado.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -503,7 +503,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Novo Documento',
     description:
       'Aviso a toda a base quando um documento entra na área do professor.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -511,7 +511,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Dia sem Clubinho',
     description:
       'Aviso a toda a base quando uma data é marcada como dia em que não haverá Clubinho.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -519,7 +519,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Confirmação de Contato',
     description:
       'Confirmação para quem escreveu pelo formulário de contato, dizendo que a mensagem chegou.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -527,7 +527,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Lembrete de Pagela Faltando',
     description:
       'Lembrete de domingo aos professores e ao coordenador do clubinho que fechou a semana com pagela faltando.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -535,7 +535,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Resumo Semanal do Coordenador',
     description:
       'Resumo de segunda-feira para cada coordenador, com a semana dos clubinhos sob responsabilidade dele.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
   {
@@ -543,7 +543,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     name: 'E-mail: Decisão por Cristo Registrada',
     description:
       'Aviso ao coordenador e aos professores do clubinho quando a decisão de uma criança é registrada.',
-    enabled: true,
+    enabled: false,
     targetRoles: [],
   },
 ];

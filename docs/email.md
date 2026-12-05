@@ -105,13 +105,14 @@ cumprir o processo acima.
 
 ### Por que ligadas, e por que `targetRoles` vazio
 
-Toda flag de e-mail nasce **ligada**. A flag existe para desligar um envio, e
-desligar é um ato deliberado; semear desligado silenciaria de uma vez avisos que
-já funcionavam — inclusive a recuperação de senha, no primeiro boot depois do
-deploy.
+Toda flag de e-mail nasce **desligada**, exceto `email_password_recovery`, que
+nasce ligada: nenhum aviso sai sem que a administração o ligue no painel, mas a
+recuperação de senha não pode trancar ninguém para fora da conta, nem no
+primeiro boot depois do deploy.
 
-Pelo mesmo motivo, uma chave que não está no banco vale como **ligada**
-(`EMAIL_SEND_WHEN_FLAG_MISSING`). A carga de flags do boot engole a própria
+Uma chave que não está no banco vale como **desligada**
+(`EMAIL_SEND_WHEN_FLAG_MISSING`), salvo a recuperação de senha
+(`EMAIL_SEND_WHEN_FLAG_MISSING_KEYS`). A carga de flags do boot engole a própria
 falha para não impedir a API de subir, então "não encontrei a flag" é um estado
 possível, e ele não pode significar caixa de entrada vazia para todo mundo.
 

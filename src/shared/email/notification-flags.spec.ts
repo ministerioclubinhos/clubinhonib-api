@@ -341,7 +341,9 @@ describe('feature flag por notificação', () => {
 
       expect(featureFlags.isSwitchedOn).toHaveBeenCalledWith(
         EMAIL_NOTIFICATION_FLAGS[notification],
-        true,
+        // Sem a flag no banco, só a recuperação de senha envia.
+        EMAIL_NOTIFICATION_FLAGS[notification] ===
+          FeatureFlagKeys.EMAIL_PASSWORD_RECOVERY,
       );
     });
 
@@ -409,15 +411,15 @@ describe('feature flag por notificação', () => {
   });
 
   /**
-   * Todas nascem ligadas: semear desligado silenciaria de uma vez avisos que já
-   * funcionavam, inclusive a recuperação de senha.
+   * Todas nascem desligadas, menos a recuperação de senha: nenhum aviso sai sem
+   * a administração ligar, mas ninguém fica trancado fora da conta.
    */
-  it('as flags de notificação são semeadas ligadas', () => {
+  it('as flags de notificação nascem desligadas, menos a recuperação de senha', () => {
     const used = new Set<string>(Object.values(EMAIL_NOTIFICATION_FLAGS));
-    const desligadas = DEFAULT_FEATURE_FLAGS.filter(
-      (flag) => used.has(flag.key) && !flag.enabled,
-    );
+    const ligadas = DEFAULT_FEATURE_FLAGS.filter(
+      (flag) => used.has(flag.key) && flag.enabled,
+    ).map((flag) => flag.key);
 
-    expect(desligadas).toEqual([]);
+    expect(ligadas).toEqual([FeatureFlagKeys.EMAIL_PASSWORD_RECOVERY]);
   });
 });
