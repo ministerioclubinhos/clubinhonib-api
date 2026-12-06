@@ -109,8 +109,11 @@ export class ImageSectionUpdateService {
       );
       section.caption = dto.caption;
       section.description = dto.description;
-      section.public = dto.public || false;
-      section.page = dto.public ? page : null;
+      // Aprovada é estar na página do feed; `public` só define a visibilidade
+      // (todos ou apenas logados). Uma publicação privada continua aprovada.
+      const published = dto.published ?? (dto.public || false);
+      section.public = published ? dto.public || false : false;
+      section.page = published ? page : null;
       const { savedSection, processedMedia } =
         await this.sectionRepo.runInTransaction(async (manager) => {
           const processedMedia: MediaItemEntity[] = [];

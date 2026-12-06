@@ -68,10 +68,7 @@ describe('ImageSectionsRepository', () => {
     await repo.findAllPaginated({ approved: true });
     await repo.findAllPaginated({ approved: false });
 
-    expect(calls.andWhere).toEqual([
-      'page.id IS NOT NULL AND section.public = true',
-      '(page.id IS NULL OR section.public = false)',
-    ]);
+    expect(calls.andWhere).toEqual(['page.id IS NOT NULL', 'page.id IS NULL']);
     expect(calls.andWhere.join(' ')).not.toContain('page_id');
   });
 
@@ -81,8 +78,6 @@ describe('ImageSectionsRepository', () => {
 
     await repo.countPending();
 
-    expect(calls.where).toEqual([
-      '(page.id IS NULL OR section.public = false)',
-    ]);
+    expect(calls.where).toEqual(['page.id IS NULL']);
   });
 });

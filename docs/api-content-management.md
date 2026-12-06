@@ -115,8 +115,16 @@ fila e a administração revisa e aprova.
 | `GET /image-sections` | admin | A fila de revisão. Paginada, com busca e filtros. |
 | `GET /image-sections/pending-count` | admin | `{ "pending": number }` para o aviso do painel. |
 | `GET /image-sections/:id` | admin | Uma publicação. |
-| `PATCH /image-sections/:id` | admin | Revisa e aprova: leva ao feed do clubinho. |
+| `PATCH /image-sections/:id` | admin | Revisa e aprova: leva ao feed do clubinho (`published`) com a visibilidade escolhida (`public`). |
 | `DELETE /image-sections/:id` | admin | Recusa: sai da fila e os arquivos saem do S3. |
+
+**Aprovação e visibilidade são coisas distintas.** Aprovada (no feed) é ter
+`pageId`; pendente é `pageId` nulo. `public` só diz quem enxerga: `true` para
+todos, `false` apenas para quem está logado. Uma publicação com `public = false`
+e página **está aprovada e publicada**, só que restrita a logados. O `PATCH`
+aceita `published` (opcional) para aprovar ou devolver à fila; sem ele, vale o
+comportamento antigo (publica quando `public` é `true`). Devolver à fila zera a
+visibilidade. `approved` no `GET` e `pending-count` usam só `pageId`.
 
 `PATCH` e `DELETE` **não tinham guarda nenhuma**: qualquer pessoa, autenticada
 ou não, editava ou apagava as fotos de qualquer clubinho. `GET` e `GET /:id`

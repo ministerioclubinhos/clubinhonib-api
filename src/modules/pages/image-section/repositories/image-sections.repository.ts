@@ -52,13 +52,14 @@ export class ImageSectionsRepository {
       );
     }
 
-    // Aprovada é a que já entrou na página do feed. O filtro usa o alias da
+    // Aprovada é a que já entrou na página do feed, seja pública ou só para
+    // logados (`public` é visibilidade, não aprovação). O filtro usa o alias da
     // página juntada: a coluna da FK se chama `pageId`, e `section.page_id`
     // derrubava a consulta com erro interno.
     if (query.approved === true) {
-      qb.andWhere('page.id IS NOT NULL AND section.public = true');
+      qb.andWhere('page.id IS NOT NULL');
     } else if (query.approved === false) {
-      qb.andWhere('(page.id IS NULL OR section.public = false)');
+      qb.andWhere('page.id IS NULL');
     }
 
     if (query.hasMedia !== undefined) {
@@ -101,9 +102,7 @@ export class ImageSectionsRepository {
 
   /** Quantas fotos aguardam aprovação. */
   async countPending(): Promise<number> {
-    return this.baseQB()
-      .where('(page.id IS NULL OR section.public = false)')
-      .getCount();
+    return this.baseQB().where('page.id IS NULL').getCount();
   }
 
   /** Carrega a seção com a página vinculada, quando existe. */

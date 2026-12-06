@@ -31,6 +31,16 @@ export class UpdateImageSectionDto {
   @Type(() => Boolean)
   public: boolean = false;
 
+  /**
+   * Se a publicação entra no feed (aprovada). Separado de `public`, que só diz
+   * quem enxerga: todos ou apenas quem está logado. Sem o campo, vale o
+   * comportamento antigo: publica quando `public` é verdadeiro.
+   */
+  @IsOptional()
+  @IsBoolean({ message: 'O campo "published" deve ser booleano.' })
+  @Type(() => Boolean)
+  published?: boolean;
+
   @IsArray({ message: 'O campo "mediaItems" deve ser um array.' })
   @ArrayMinSize(1)
   @ValidateNested({ each: true })

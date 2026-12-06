@@ -26,7 +26,8 @@ else Review and approve
   Service -> Service : load configured FEED_CLUBINHO_PAGE_ID
   Service -> Media : validate ownership and prepare reviewed media
   Media -> S3 : upload changed media
-  Service -> Repository : attach to feed page and persist visibility
+  Service -> Service : published = dto.published ?? dto.public
+  Service -> Repository : published: attach feed page, public = all or logged-only; else page null, public=false
   Service -> S3 : clean unreferenced replaced files after commit
   Service --> Client : approved DTO with author.name
 else Reject
