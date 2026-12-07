@@ -6,6 +6,7 @@ import { LessonEntity } from '../entities/lesson.entity';
 import { LessonStageEntity } from '../entities/lesson-stage.entity';
 import { LessonVersionEntity } from '../entities/lesson-version.entity';
 import { LessonCommentEntity } from '../entities/lesson-comment.entity';
+import { LessonReviewEventEntity } from '../entities/lesson-review-event.entity';
 import { LessonStageStatus, LessonStatus } from '../enums/lesson.enums';
 import { QueryLessonsDto } from '../dto/query-lessons.dto';
 import {
@@ -132,7 +133,9 @@ export class AiLessonsRepository {
   ): Promise<LessonEntity | null> {
     return this.lessons(manager).findOne({
       where: { id },
-      relations: ['stages', 'stages.versions', 'comments'],
+      relations: ['stages', 'stages.versions', 'comments', 'reviewEvents'],
+      // The history is read in the order it happened.
+      order: { reviewEvents: { createdAt: 'ASC' } },
       lock: forUpdate ? { mode: 'pessimistic_write' } : undefined,
     });
   }
@@ -546,6 +549,35 @@ export class AiLessonsRepository {
     manager?: EntityManager,
   ): Promise<LessonCommentEntity> {
     return this.comments(manager).save(comment);
+  }
+
+  private reviewEvents(
+    manager?: EntityManager,
+  ): Repository<LessonReviewEventEntity> {
+    return (manager ?? this.dataSource.manager).getRepository(
+      LessonReviewEventEntity,
+    );
+  }
+
+  /** Appends one review-history event; never updates an earlier one. */
+  async insertReviewEvent(
+    data: Partial<LessonReviewEventEntity>,
+    manager?: EntityManager,
+  ): Promise<LessonReviewEventEntity> {
+    const repository = this.reviewEvents(manager);
+    return repository.save(repository.create(data));
+  }
+
+  async findComment(
+    lessonId: string,
+    commentId: string,
+    manager?: EntityManager,
+  ): Promise<LessonCommentEntity | null> {
+    return this.comments(manager)
+      .createQueryBuilder('comment')
+      .where('comment.id = :commentId', { commentId })
+      .andWhere('comment.lesson_id = :lessonId', { lessonId })
+      .getOne();
   }
 
   async resolveComment(

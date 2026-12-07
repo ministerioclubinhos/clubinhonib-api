@@ -103,9 +103,38 @@ entity lesson_comments {
   commentText : text
   isResolved : boolean
   authorId : varchar(36)
+  author_name : varchar(255) nullable
   createdAt : datetime
   updatedAt : datetime
 }
+entity lesson_review_events {
+  * id : uuid
+  --
+  lesson_id : varchar(36) <<FK>>
+  action : enum (SUBMIT_PACKAGE, APPROVE_STAGE,
+    REQUEST_CHANGES, REOPEN_STAGE, COMPLETE_STAGE,
+    RESOLVE_COMMENT, PUBLISH, ARCHIVE, UNARCHIVE)
+  stage_type : enum nullable
+  from_lesson_status : enum nullable
+  to_lesson_status : enum nullable
+  from_stage_status : enum nullable
+  to_stage_status : enum nullable
+  note : text nullable
+  version_id : varchar(36) nullable
+  week_material_id : varchar(36) nullable
+  actor_id : varchar(36) nullable
+  actor_name : varchar(255) nullable
+  createdAt : datetime
+  updatedAt : datetime
+  --
+  INDEX(lesson_id, createdAt)
+}
+note right of lesson_review_events
+  Histórico de revisão só de inserção: cada rodada
+  (submissão, devolução com nota, ajuste, aprovação,
+  publicação) vira uma linha gravada na mesma
+  transação da transição; nada é sobrescrito.
+end note
 entity week_material_pages {
   * id : uuid
   --
@@ -113,6 +142,7 @@ entity week_material_pages {
 }
 lessons ||--|{ lesson_stages
 lessons ||--o{ lesson_comments
+lessons ||--o{ lesson_review_events
 lesson_stages ||--o{ lesson_versions
 lessons }o--o| week_material_pages : week_material_id / source_lesson_id
 @enduml

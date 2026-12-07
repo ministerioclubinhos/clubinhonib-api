@@ -37,6 +37,7 @@ import {
   lessonNotFound,
   stageNotFound,
 } from '../utils/lesson-studio-errors.utils';
+import { toLessonStageType } from '../utils/lesson-review-history.utils';
 
 /** Production and review transitions of a stage: conclude, submit, approve, return, reopen and resolve comments. */
 @Injectable()
@@ -101,6 +102,8 @@ export class UpdateLessonReviewService {
         currentVersion.tiptapAstJson,
       );
       versionId = currentVersion.id;
+      const fromStageStatus = stage.status;
+      const fromLessonStatus = lesson.status;
       stage.status = LessonStageStatus.PRODUCER_APPROVED;
       stage.approvedAt = null;
       stage.approvedById = null;
@@ -116,6 +119,22 @@ export class UpdateLessonReviewService {
         manager,
       );
       await this.support.syncLessonStatus(lesson, manager);
+      // A returned item concluded again is the producer's answer to the note.
+      if (fromStageStatus === LessonStageStatus.CHANGES_REQUESTED)
+        await this.support.recordReviewEvent(
+          {
+            lessonId: lesson.id,
+            action: LessonWorkflowAction.COMPLETE_STAGE,
+            actorId: options.actorId,
+            stageType: type,
+            fromStageStatus,
+            toStageStatus: LessonStageStatus.PRODUCER_APPROVED,
+            fromLessonStatus,
+            toLessonStatus: lesson.status,
+            versionId: currentVersion.id,
+          },
+          manager,
+        );
     });
     this.support.audit(
       LessonWorkflowAction.COMPLETE_STAGE,
@@ -202,6 +221,7 @@ export class UpdateLessonReviewService {
           ErrorCode.LESSON_INVALID_STATE,
           'Conclua todos os itens antes de submeter o pacote para aprovação final.',
         );
+      const fromLessonStatus = lesson.status;
       for (const stage of lesson.stages.filter(
         (item) => item.status === LessonStageStatus.PRODUCER_APPROVED,
       )) {
@@ -213,6 +233,16 @@ export class UpdateLessonReviewService {
         );
       }
       await this.support.syncLessonStatus(lesson, manager);
+      await this.support.recordReviewEvent(
+        {
+          lessonId: lesson.id,
+          action: LessonWorkflowAction.SUBMIT_PACKAGE,
+          actorId,
+          fromLessonStatus,
+          toLessonStatus: lesson.status,
+        },
+        manager,
+      );
     });
     this.support.audit(LessonWorkflowAction.SUBMIT_PACKAGE, id, actorId);
     return this.lessons.getById(id);
@@ -256,6 +286,8 @@ export class UpdateLessonReviewService {
           staleMessage,
         );
       versionId = currentVersion.id;
+      const fromStageStatus = stage.status;
+      const fromLessonStatus = lesson.status;
       stage.status = LessonStageStatus.APPROVED;
       stage.approvedById = userId;
       stage.approvedAt = new Date();
@@ -269,6 +301,20 @@ export class UpdateLessonReviewService {
         manager,
       );
       await this.support.syncLessonStatus(lesson, manager);
+      await this.support.recordReviewEvent(
+        {
+          lessonId: lesson.id,
+          action: LessonWorkflowAction.APPROVE_STAGE,
+          actorId: userId,
+          stageType: type,
+          fromStageStatus,
+          toStageStatus: LessonStageStatus.APPROVED,
+          fromLessonStatus,
+          toLessonStatus: lesson.status,
+          versionId: currentVersion.id,
+        },
+        manager,
+      );
     });
     this.support.audit(LessonWorkflowAction.APPROVE_STAGE, id, userId, {
       stage: type,
@@ -380,6 +426,8 @@ export class UpdateLessonReviewService {
         'Descreva os ajustes necessários antes de devolver o item.',
       );
     let versionId: string | undefined;
+    // Read before the lock: who wrote the note stays with it.
+    const authorName = await this.support.actorName(userId);
     await this.repo.runInTransaction(async (manager) => {
       const lesson = await this.repo.findLessonByIdForUpdate(id, manager);
       if (!lesson) throw lessonNotFound();
@@ -422,6 +470,8 @@ export class UpdateLessonReviewService {
         staleMessage,
       );
       versionId = currentVersion.id;
+      const fromStageStatus = stage.status;
+      const fromLessonStatus = lesson.status;
       stage.status = LessonStageStatus.CHANGES_REQUESTED;
       stage.approvedAt = null;
       stage.approvedById = null;
@@ -441,10 +491,28 @@ export class UpdateLessonReviewService {
           commentText: feedback,
           isResolved: false,
           authorId: userId,
+          authorName,
         }),
         manager,
       );
       await this.support.syncLessonStatus(lesson, manager);
+      await this.support.recordReviewEvent(
+        {
+          lessonId: lesson.id,
+          action: reopen
+            ? LessonWorkflowAction.REOPEN_STAGE
+            : LessonWorkflowAction.REQUEST_CHANGES,
+          actorId: userId,
+          stageType: type,
+          fromStageStatus,
+          toStageStatus: LessonStageStatus.CHANGES_REQUESTED,
+          fromLessonStatus,
+          toLessonStatus: lesson.status,
+          note: feedback,
+          versionId: currentVersion.id,
+        },
+        manager,
+      );
     });
     this.support.audit(
       reopen
@@ -462,12 +530,32 @@ export class UpdateLessonReviewService {
     commentId: string,
     actorId?: string,
   ): Promise<LessonEntity> {
-    const resolved = await this.repo.resolveComment(id, commentId);
-    if (!resolved)
-      throw new AppNotFoundException(
-        ErrorCode.COMMENT_NOT_FOUND,
-        'Comentário não encontrado nesta lição.',
+    await this.repo.runInTransaction(async (manager) => {
+      const comment = await this.repo.findComment(id, commentId, manager);
+      if (!comment)
+        throw new AppNotFoundException(
+          ErrorCode.COMMENT_NOT_FOUND,
+          'Comentário não encontrado nesta lição.',
+        );
+      // Resolving twice is a no-op: the history keeps a single entry.
+      if (comment.isResolved) return;
+      const resolved = await this.repo.resolveComment(id, commentId, manager);
+      if (!resolved)
+        throw new AppNotFoundException(
+          ErrorCode.COMMENT_NOT_FOUND,
+          'Comentário não encontrado nesta lição.',
+        );
+      await this.support.recordReviewEvent(
+        {
+          lessonId: id,
+          action: LessonWorkflowAction.RESOLVE_COMMENT,
+          actorId,
+          stageType: toLessonStageType(comment.sectionKey),
+          note: comment.commentText,
+        },
+        manager,
       );
+    });
     this.support.audit(LessonWorkflowAction.RESOLVE_COMMENT, id, actorId, {
       commentId,
     });

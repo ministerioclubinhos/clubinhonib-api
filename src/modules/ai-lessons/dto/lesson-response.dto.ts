@@ -16,6 +16,7 @@ import {
 import {
   LessonPublicationState,
   LessonView,
+  LessonWorkflowAction,
 } from '../enums/lesson-failure-code.enum';
 import { withoutLeakedImageBrief } from '../utils/lesson-image-brief-document.utils';
 
@@ -57,6 +58,8 @@ export class LessonResponseDto {
   updatedAt: Date;
   stages: LessonStageResponseDto[];
   comments: LessonCommentResponseDto[];
+  /** Review history, oldest first; empty in list views. */
+  reviewHistory: LessonReviewEventResponseDto[];
   /** Live progress of the stage being generated; null when none or unknown. */
   generation: LessonGenerationProgressResponseDto | null;
 }
@@ -67,6 +70,25 @@ export class LessonCommentResponseDto {
   commentText: string;
   isResolved: boolean;
   authorId: string;
+  /** Reviewer's name when the note was written; null for older notes. */
+  authorName: string | null;
+  createdAt: Date;
+}
+
+/** One append-only fact of the review history. */
+export class LessonReviewEventResponseDto {
+  id: string;
+  action: LessonWorkflowAction;
+  stageType: LessonStageType | null;
+  fromLessonStatus: LessonStatus | null;
+  toLessonStatus: LessonStatus | null;
+  fromStageStatus: LessonStageStatus | null;
+  toStageStatus: LessonStageStatus | null;
+  note: string | null;
+  versionId: string | null;
+  weekMaterialId: string | null;
+  actorId: string | null;
+  actorName: string | null;
   createdAt: Date;
 }
 
@@ -203,8 +225,26 @@ export const toLessonResponse = (
       commentText: comment.commentText,
       isResolved: comment.isResolved,
       authorId: comment.authorId,
+      authorName: comment.authorName ?? null,
       createdAt: comment.createdAt,
     })),
+    reviewHistory: [...(lesson.reviewEvents ?? [])]
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((event) => ({
+        id: event.id,
+        action: event.action,
+        stageType: event.stageType,
+        fromLessonStatus: event.fromLessonStatus,
+        toLessonStatus: event.toLessonStatus,
+        fromStageStatus: event.fromStageStatus,
+        toStageStatus: event.toStageStatus,
+        note: event.note,
+        versionId: event.versionId,
+        weekMaterialId: event.weekMaterialId,
+        actorId: event.actorId,
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      })),
     generation: generation ? toGenerationProgressResponse(generation) : null,
   };
 };

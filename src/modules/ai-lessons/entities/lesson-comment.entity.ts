@@ -21,4 +21,8 @@ export class LessonCommentEntity extends BaseEntity {
 
   @Column({ type: 'varchar', length: 36 })
   authorId: string;
+
+  /** Name of the reviewer when the note was written; null for older notes. */
+  @Column({ name: 'author_name', type: 'varchar', length: 255, nullable: true })
+  authorName: string | null;
 }

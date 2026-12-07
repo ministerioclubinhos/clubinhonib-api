@@ -43,6 +43,7 @@ import { LessonEntity } from 'src/modules/ai-lessons/entities/lesson.entity';
 import { LessonStageEntity } from 'src/modules/ai-lessons/entities/lesson-stage.entity';
 import { LessonVersionEntity } from 'src/modules/ai-lessons/entities/lesson-version.entity';
 import { LessonCommentEntity } from 'src/modules/ai-lessons/entities/lesson-comment.entity';
+import { LessonReviewEventEntity } from 'src/modules/ai-lessons/entities/lesson-review-event.entity';
 import { AiProviderSettingEntity } from 'src/modules/ai-lessons/entities/ai-provider-setting.entity';
 import { AdminLessonPromptEntity } from 'src/modules/ai-lessons/entities/admin-lesson-prompt.entity';
 import { IdeasSectionSubmissionSnapshotEntity } from 'src/modules/pages/ideas-section-ai/entities/ideas-section-submission-snapshot.entity';
@@ -104,6 +105,7 @@ export const DATABASE_ENTITIES = [
   LessonStageEntity,
   LessonVersionEntity,
   LessonCommentEntity,
+  LessonReviewEventEntity,
   AdminLessonPromptEntity,
   AiProviderSettingEntity,
   IdeasSectionSubmissionSnapshotEntity,

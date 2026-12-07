@@ -1,6 +1,7 @@
 import { Column, Entity, Index, OneToMany } from 'typeorm';
 import { BaseEntity } from 'src/shared/share-entity/base.entity';
 import { LessonCommentEntity } from './lesson-comment.entity';
+import { LessonReviewEventEntity } from './lesson-review-event.entity';
 import { LessonStageEntity } from './lesson-stage.entity';
 import { LessonCategory, LessonStatus } from '../enums/lesson.enums';
 
@@ -97,4 +98,8 @@ export class LessonEntity extends BaseEntity {
 
   @OneToMany(() => LessonCommentEntity, (c) => c.lesson, { cascade: true })
   comments: LessonCommentEntity[];
+
+  /** Append-only review history; loaded only by the read model. */
+  @OneToMany(() => LessonReviewEventEntity, (event) => event.lesson)
+  reviewEvents: LessonReviewEventEntity[];
 }

@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
+import { GetUsersService } from 'src/core/user/services/get-user.service';
 import { LESSON_ASSET_CLEANUP_CONCURRENCY } from '../constants/lesson-workflow.constants';
 import { LessonEntity } from '../entities/lesson.entity';
 import {
@@ -11,6 +12,8 @@ import {
 } from '../enums/lesson.enums';
 import { LessonWorkflowAction } from '../enums/lesson-failure-code.enum';
 import { AiLessonsRepository } from '../repositories/ai-lessons.repository';
+import { LessonReviewEventInput } from '../types/lesson-review-event.types';
+import { LessonActorDirectory } from '../types/lesson-actor.types';
 import {
   isLessonInReviewCycle,
   recomputeLessonStatus,
@@ -26,7 +29,51 @@ export class LessonStudioSupportService {
     private readonly repo: AiLessonsRepository,
     private readonly s3: AwsS3Service,
     private readonly media: MediaItemProcessor,
+    @Inject(GetUsersService)
+    private readonly users: LessonActorDirectory,
   ) {}
+
+  /**
+   * Name of the actor as it is now, kept on the history so the record still
+   * says who acted after a rename or removal. Null for the system or when the
+   * user cannot be read: the history is never lost over a missing name.
+   */
+  async actorName(actorId?: string | null): Promise<string | null> {
+    if (!actorId) return null;
+    try {
+      const user = await this.users.findOne(actorId);
+      return user.name?.trim() || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Appends one fact to the lesson's review history inside the caller's
+   * transaction: it is saved together with the transition or not at all.
+   */
+  async recordReviewEvent(
+    input: LessonReviewEventInput,
+    manager: EntityManager,
+  ): Promise<void> {
+    await this.repo.insertReviewEvent(
+      {
+        lessonId: input.lessonId,
+        action: input.action,
+        stageType: input.stageType ?? null,
+        fromLessonStatus: input.fromLessonStatus ?? null,
+        toLessonStatus: input.toLessonStatus ?? null,
+        fromStageStatus: input.fromStageStatus ?? null,
+        toStageStatus: input.toStageStatus ?? null,
+        note: input.note ?? null,
+        versionId: input.versionId ?? null,
+        weekMaterialId: input.weekMaterialId ?? null,
+        actorId: input.actorId ?? null,
+        actorName: await this.actorName(input.actorId),
+      },
+      manager,
+    );
+  }
 
   /** Recomputes and persists the aggregate status from the stages in memory. */
   async syncLessonStatus(

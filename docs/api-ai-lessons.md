@@ -65,11 +65,12 @@ Provedores, prefixo `/api/v1/lessons/providers`:
 
 ### 2.1 Campos da resposta
 
-- Lição: `id`, `theme`, `biblicalReference`, `weekNumber`, `category`, `specialContext`, `editorialPurpose`, `status`, `weekMaterialId`, `publicationState` (`IDLE`, `PUBLISHING`, `FAILED`, `PUBLISHED`), `publicationFailureMessage`, `createdAt`, `updatedAt`, `stages[]`, `comments[]`, `generation`.
+- Lição: `id`, `theme`, `biblicalReference`, `weekNumber`, `category`, `specialContext`, `editorialPurpose`, `status`, `weekMaterialId`, `publicationState` (`IDLE`, `PUBLISHING`, `FAILED`, `PUBLISHED`), `publicationFailureMessage`, `createdAt`, `updatedAt`, `stages[]`, `comments[]`, `reviewHistory[]`, `generation`.
+- `reviewHistory` (2026-12-07): eventos do histórico de revisão em ordem cronológica (mais antigo primeiro) — `id`, `action`, `stageType`, `fromLessonStatus`, `toLessonStatus`, `fromStageStatus`, `toStageStatus`, `note` (texto integral da nota), `versionId`, `weekMaterialId`, `actorId`, `actorName`, `createdAt`. Vem em `GET /:id` e nas respostas das mutações; vazio na listagem. Ver [3.4](#34-histórico-de-revisão).
 - `generation` (2026-11-12): `{ stage, phase, totalImages, completedImages, percent, startedAt, updatedAt }` da etapa em geração, ou `null`. Vem preenchido em `GET /:id`, `GET /:id/events` e `POST /:id/stages/generate`; nas demais rotas é sempre `null`.
 - Etapa: `id`, `type`, `status`, `currentVersionId`, `lockVersion`, `failureCode`, `failureMessage`, `versions[]`.
 - Versão: `id`, `versionNumber`, `tiptapAstJson`, `structuredDataJson`, `changeSummary`, `createdAt`.
-- Observação: `id`, `sectionKey` (tipo da etapa), `commentText`, `isResolved`, `authorId`, `createdAt`.
+- Observação: `id`, `sectionKey` (tipo da etapa), `commentText`, `isResolved`, `authorId`, `authorName` (nome do revisor ao escrever a nota; `null` nas observações anteriores a 2026-12-07), `createdAt`.
 
 Snapshots de prompt, identificadores de resposta do provedor, checksums, leases e chaves internas não são expostos. `authorId` das observações é exposto.
 
@@ -119,6 +120,23 @@ Um **ciclo de revisão** existe enquanto alguma etapa está em `IN_REVIEW`, `APP
 - **Fora do ciclo** (produção inicial) vale a regra antiga: gerar ou salvar uma etapa marca as posteriores já iniciadas como `STALE`.
 - Ciclo típico: o revisor aprova sete itens e devolve um → o produtor edita ou regenera só esse item (`DRAFT`, lição `IN_PROGRESS`) → conclui (`PRODUCER_APPROVED`, lição `PACKAGE_READY`) → "Iniciar revisão" envia apenas esse item a `IN_REVIEW` → aprovado, a lição vai a `READY_FOR_PUBLICATION`. Os sete aprovados permanecem `APPROVED` o tempo todo.
 - Consequência aceita: um item aprovado pode ficar coerente com uma versão anterior de um item corrigido depois (por exemplo, o versículo). A API não bloqueia; o painel avisa comparando as datas das versões atuais.
+
+### 3.4 Histórico de revisão
+
+Tabela `lesson_review_events` (2026-12-07), só de inserção: nenhuma rodada sobrescreve a anterior. Cada linha é gravada na mesma transação da transição — se a transição falha ou é recusada, nada é registrado.
+
+| Ação | Quando | Nota |
+| --- | --- | --- |
+| `SUBMIT_PACKAGE` | Pacote submetido para a revisão final | — |
+| `REQUEST_CHANGES` | Item devolvido durante a revisão | texto integral |
+| `REOPEN_STAGE` | Item aprovado reaberto num pacote pronto | texto integral |
+| `COMPLETE_STAGE` | Item devolvido concluído de novo (resposta do produtor) | — |
+| `APPROVE_STAGE` | Item aprovado (com a versão aprovada) | — |
+| `RESOLVE_COMMENT` | Observação marcada como resolvida (uma vez) | texto da observação |
+| `PUBLISH` | Lição publicada (pedido, recuperação ou reconciliação) | — |
+| `ARCHIVE` / `UNARCHIVE` | Arquivamento e restauração | — |
+
+Cada evento guarda o status anterior e o novo da lição e/ou do item, o ator (`actor_id`) e o nome dele no momento (`actor_name`, lido pelo `GetUsersService`; `null` para o sistema ou quando o usuário não pode ser lido — o evento nunca se perde por falta do nome). Concluir um item que não vinha de devolução não gera evento. A exclusão da lição apaga o histórico em cascata.
 
 ## 4. Geração
 
