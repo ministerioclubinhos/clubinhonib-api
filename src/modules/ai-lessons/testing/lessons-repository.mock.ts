@@ -62,6 +62,7 @@ export function createLessonsRepositoryMock(): LessonsRepositoryMock {
     resolveComment: jest.fn(),
     findComment: jest.fn(),
     insertReviewEvent: jest.fn(),
+    hasReviewEvents: jest.fn(),
   } satisfies LessonsRepositoryMock;
   resetLessonsRepositoryMock(mock);
   return mock;
@@ -177,6 +178,7 @@ export function resetLessonsRepositoryMock(mock: LessonsRepositoryMock): void {
   mock.findAssetUrlsReferencedElsewhere.mockResolvedValue(new Set<string>());
   mock.resolveComment.mockResolvedValue(true);
   mock.findComment.mockResolvedValue(null);
+  mock.hasReviewEvents.mockResolvedValue(false);
   mock.insertReviewEvent.mockImplementation((event: unknown) =>
     Promise.resolve(event),
   );

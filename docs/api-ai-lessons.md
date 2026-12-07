@@ -130,13 +130,13 @@ Tabela `lesson_review_events` (2026-12-07), só de inserção: nenhuma rodada so
 | `SUBMIT_PACKAGE` | Pacote submetido para a revisão final | — |
 | `REQUEST_CHANGES` | Item devolvido durante a revisão | texto integral |
 | `REOPEN_STAGE` | Item aprovado reaberto num pacote pronto | texto integral |
-| `COMPLETE_STAGE` | Item devolvido concluído de novo (resposta do produtor) | — |
+| `COMPLETE_STAGE` | Item concluído depois que o pacote já entrou em revisão (resposta do produtor, com ou sem edição antes) | — |
 | `APPROVE_STAGE` | Item aprovado (com a versão aprovada) | — |
 | `RESOLVE_COMMENT` | Observação marcada como resolvida (uma vez) | texto da observação |
 | `PUBLISH` | Lição publicada (pedido, recuperação ou reconciliação) | — |
 | `ARCHIVE` / `UNARCHIVE` | Arquivamento e restauração | — |
 
-Cada evento guarda o status anterior e o novo da lição e/ou do item, o ator (`actor_id`) e o nome dele no momento (`actor_name`, lido pelo `GetUsersService`; `null` para o sistema ou quando o usuário não pode ser lido — o evento nunca se perde por falta do nome). Concluir um item que não vinha de devolução não gera evento. A exclusão da lição apaga o histórico em cascata.
+Cada evento guarda o status anterior e o novo da lição e/ou do item, o ator (`actor_id`) e o nome dele no momento (`actor_name`, lido pelo `GetUsersService`; `null` para o sistema ou quando o usuário não pode ser lido — o evento nunca se perde por falta do nome). A conclusão de itens na produção inicial (pacote nunca submetido) não gera evento. A exclusão da lição apaga o histórico em cascata.
 
 ## 4. Geração
 

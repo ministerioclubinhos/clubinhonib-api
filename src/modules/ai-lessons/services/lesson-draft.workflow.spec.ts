@@ -2300,7 +2300,7 @@ describe('LessonDraftService studio workflow', () => {
       expect(repo.insertReviewEvent).not.toHaveBeenCalled();
     });
 
-    it('registra o ajuste concluído só quando o item voltava de uma devolução', async () => {
+    it('registra o ajuste concluído só depois que o pacote entrou em revisão', async () => {
       const lesson = makeLesson(
         LessonStatus.CHANGES_REQUESTED,
         LessonStageStatus.APPROVED,
@@ -2322,12 +2322,46 @@ describe('LessonDraftService studio workflow', () => {
         }),
       ]);
 
+      // The returned item was edited (DRAFT) before concluding: still an answer.
       repo.insertReviewEvent.mockClear();
-      const fresh = makeLesson(
-        LessonStatus.IN_PROGRESS,
-        LessonStageStatus.DRAFT,
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.IN_REVIEW, {
+          [LessonStageType.LESSON]: LessonStageStatus.DRAFT,
+        }),
       );
-      repo.findLessonById.mockResolvedValue(fresh);
+      await service.completeProductionStage(
+        LESSON_ID,
+        LessonStageType.LESSON,
+        1,
+        { actorId: USER_ID },
+      );
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.COMPLETE_STAGE,
+          fromStageStatus: LessonStageStatus.DRAFT,
+        }),
+      ]);
+
+      // Every item edited back to production: the history says it was reviewed.
+      repo.insertReviewEvent.mockClear();
+      repo.hasReviewEvents.mockResolvedValue(true);
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.DRAFT),
+      );
+      await service.completeProductionStage(
+        LESSON_ID,
+        LessonStageType.LESSON,
+        1,
+        { actorId: USER_ID },
+      );
+      expect(repo.insertReviewEvent).toHaveBeenCalledTimes(1);
+
+      // First production, never submitted: not review history.
+      repo.insertReviewEvent.mockClear();
+      repo.hasReviewEvents.mockResolvedValue(false);
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.DRAFT),
+      );
       await service.completeProductionStage(
         LESSON_ID,
         LessonStageType.LESSON,

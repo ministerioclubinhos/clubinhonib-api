@@ -568,6 +568,14 @@ export class AiLessonsRepository {
     return repository.save(repository.create(data));
   }
 
+  /** Whether the lesson already has review history (it was submitted once). */
+  async hasReviewEvents(
+    lessonId: string,
+    manager?: EntityManager,
+  ): Promise<boolean> {
+    return this.reviewEvents(manager).exists({ where: { lessonId } });
+  }
+
   async findComment(
     lessonId: string,
     commentId: string,

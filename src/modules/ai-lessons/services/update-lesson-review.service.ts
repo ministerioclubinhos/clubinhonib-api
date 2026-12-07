@@ -27,6 +27,7 @@ import { assertStageReadyForCompletionOrPublication } from '../utils/lesson-cano
 import {
   assertLessonMutable,
   assertPreviousStageCompleted,
+  isLessonInReviewCycle,
   lessonCurrentVersion,
   stagePdfUnavailable,
 } from '../utils/lesson-workflow.utils';
@@ -118,9 +119,17 @@ export class UpdateLessonReviewService {
         },
         manager,
       );
+      // Concluding after the package reached review is the producer's answer
+      // to it, even when the returned item was edited (DRAFT) in between.
+      const answersReview =
+        isLessonInReviewCycle([
+          fromStageStatus,
+          ...lesson.stages
+            .filter((item) => item.id !== stage.id)
+            .map((item) => item.status),
+        ]) || (await this.repo.hasReviewEvents(lesson.id, manager));
       await this.support.syncLessonStatus(lesson, manager);
-      // A returned item concluded again is the producer's answer to the note.
-      if (fromStageStatus === LessonStageStatus.CHANGES_REQUESTED)
+      if (answersReview)
         await this.support.recordReviewEvent(
           {
             lessonId: lesson.id,
