@@ -8,6 +8,7 @@ import {
   isPathStyleS3Host,
   isVirtualHostedBucketHost,
 } from './asset-url.utils';
+import { extractS3EndpointKey } from '../../../shared/providers/aws/s3-endpoint.utils';
 
 type JsonObject = Record<string, unknown>;
 
@@ -22,7 +23,15 @@ function asObject(value: unknown): JsonObject {
 function extractLessonS3Key(
   urlString: string,
   bucketName?: string,
+  storageEndpoint?: string,
 ): string | null {
+  // LocalStack (local stack only) is on localhost, refused by the URL guard.
+  const endpointKey = extractS3EndpointKey(
+    urlString,
+    storageEndpoint,
+    bucketName,
+  );
+  if (endpointKey) return endpointKey;
   let parsed: URL;
   try {
     parsed = assertSafeImageUrl(urlString);
@@ -92,8 +101,9 @@ export function isLessonOwnedAssetUrl(
   lessonId: string,
   url: string,
   bucketName?: string,
+  storageEndpoint?: string,
 ): boolean {
-  const key = extractLessonS3Key(url, bucketName);
+  const key = extractLessonS3Key(url, bucketName, storageEndpoint);
   if (!key) return false;
   return isLessonOwnedS3Key(lessonId, key);
 }
@@ -106,6 +116,7 @@ export function extractOwnedLessonVersionAssetUrls(
     structuredDataJson?: Record<string, unknown> | null;
   },
   bucketName?: string,
+  storageEndpoint?: string,
 ): string[] {
   const owned = new Set<string>();
 
@@ -113,7 +124,7 @@ export function extractOwnedLessonVersionAssetUrls(
   // prefix: a URL of another object of the same bucket is never "owned".
   const addIfAuthorizedOwned = (candidate: unknown): void => {
     if (typeof candidate !== 'string' || !candidate.trim()) return;
-    const key = extractLessonS3Key(candidate, bucketName);
+    const key = extractLessonS3Key(candidate, bucketName, storageEndpoint);
     if (!key || !isLessonOwnedS3Key(lessonId, key)) return;
     owned.add(candidate.trim());
   };

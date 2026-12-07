@@ -1,3 +1,4 @@
+import { S3_ENDPOINT_CONFIG_KEY } from '../../../shared/providers/aws/s3-endpoint.constants';
 import {
   buildManualWorkSheet,
   manualWorkImageHeight,
@@ -1441,6 +1442,8 @@ export class DocxExporterService implements OnApplicationBootstrap {
     const s3 = this.s3;
     return downloadSafeImageBuffer(url, {
       bucketName: this.config.get<string>('AWS_S3_BUCKET_NAME') ?? undefined,
+      storageEndpoint:
+        this.config.get<string>(S3_ENDPOINT_CONFIG_KEY) ?? undefined,
       ...(s3
         ? {
             // Reads through the SDK: works with private buckets and skips DNS.

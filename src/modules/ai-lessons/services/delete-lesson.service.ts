@@ -4,6 +4,7 @@ import { AppConflictException, ErrorCode } from 'src/shared/exceptions';
 import { LessonStatus } from '../enums/lesson.enums';
 import { LessonWorkflowAction } from '../enums/lesson-failure-code.enum';
 import { AiLessonsRepository } from '../repositories/ai-lessons.repository';
+import { S3_ENDPOINT_CONFIG_KEY } from '../../../shared/providers/aws/s3-endpoint.constants';
 import { extractOwnedLessonVersionAssetUrls } from '../utils/lesson-asset-ownership.utils';
 import { assertLessonMutable } from '../utils/lesson-workflow.utils';
 import { LessonStudioSupportService } from './lesson-studio-support.service';
@@ -43,6 +44,7 @@ export class DeleteLessonService {
         );
 
       const bucketName = this.config.get<string>('AWS_S3_BUCKET_NAME');
+      const storageEndpoint = this.config.get<string>(S3_ENDPOINT_CONFIG_KEY);
       const ownedUrls = new Set<string>();
       for (const stage of lesson.stages || []) {
         for (const version of stage.versions || []) {
@@ -50,6 +52,7 @@ export class DeleteLessonService {
             id,
             version,
             bucketName,
+            storageEndpoint,
           )) {
             ownedUrls.add(url);
           }

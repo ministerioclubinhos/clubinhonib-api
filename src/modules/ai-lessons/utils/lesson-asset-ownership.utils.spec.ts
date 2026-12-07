@@ -80,3 +80,47 @@ describe('lesson asset ownership (BE02 — real S3 key format)', () => {
     ).toEqual([]);
   });
 });
+
+describe('lesson asset ownership na stack local (LocalStack)', () => {
+  const ENDPOINT = 'http://localhost:4566';
+  const localUrl = (key: string): string => `${ENDPOINT}/${BUCKET}/${key}`;
+
+  it('reconhece os assets da lição gravados no LocalStack', () => {
+    const owned = localUrl(realKey(LESSON_ID, 'LESSON_VISUALS-kit-01.png'));
+    const foreign = localUrl(realKey(OTHER_ID, 'LESSON_VISUALS-kit-01.png'));
+    expect(
+      extractOwnedLessonVersionAssetUrls(
+        LESSON_ID,
+        { structuredDataJson: { _ownedAssetUrls: [owned, foreign] } },
+        BUCKET,
+        ENDPOINT,
+      ),
+    ).toEqual([owned]);
+  });
+
+  it('não confia em localhost fora do endpoint configurado', () => {
+    const owned = localUrl(realKey(LESSON_ID, 'LESSON_VISUALS-kit-01.png'));
+    expect(
+      extractOwnedLessonVersionAssetUrls(
+        LESSON_ID,
+        { structuredDataJson: { _ownedAssetUrls: [owned] } },
+        BUCKET,
+      ),
+    ).toEqual([]);
+    expect(
+      extractOwnedLessonVersionAssetUrls(
+        LESSON_ID,
+        {
+          structuredDataJson: {
+            _ownedAssetUrls: [
+              `http://localhost:9999/${BUCKET}/${realKey(LESSON_ID, 'a.png')}`,
+              `${ENDPOINT}/outro/${realKey(LESSON_ID, 'a.png')}`,
+            ],
+          },
+        },
+        BUCKET,
+        ENDPOINT,
+      ),
+    ).toEqual([]);
+  });
+});

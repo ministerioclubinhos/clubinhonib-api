@@ -22,6 +22,7 @@ import type {
   ResolvedDnsRecord,
   SafeImageDownloadOptions,
 } from '../types/asset-download.types';
+import { extractS3EndpointKey } from '../../../shared/providers/aws/s3-endpoint.utils';
 
 export {
   DEFAULT_IMAGE_DOWNLOAD_TIMEOUT_MS,
@@ -324,8 +325,19 @@ export function isPathStyleS3Host(hostname: string): boolean {
 export function extractAuthorizedStudioBucketKey(
   urlString: string,
   bucketName?: string,
+  storageEndpoint?: string,
 ): string | null {
   if (!bucketName) return null;
+  // LocalStack lives on localhost, which the URL guard below refuses on
+  // purpose; only the configured endpoint of this bucket is trusted.
+  const endpointKey = extractS3EndpointKey(
+    urlString,
+    storageEndpoint,
+    bucketName,
+  );
+  if (endpointKey) {
+    return /(?:^|\/)uploads\/[^/]+$/.test(endpointKey) ? endpointKey : null;
+  }
   let parsed: URL;
   try {
     parsed = assertSafeImageUrl(urlString);
@@ -449,6 +461,7 @@ async function readOwnedBucketObject(
   const bucketKey = extractAuthorizedStudioBucketKey(
     urlString,
     options.bucketName,
+    options.storageEndpoint,
   );
   if (!bucketKey) return null;
   let s3Buffer: Buffer | null;
@@ -469,6 +482,23 @@ export async function downloadSafeImageBuffer(
   urlString: string,
   options: SafeImageDownloadOptions = {},
 ): Promise<Buffer> {
+  // LocalStack (local stack only) answers on localhost:4566, which the URL
+  // guard refuses on purpose. Objects of the configured endpoint are read
+  // through the SDK only — never by an HTTP request to a local address.
+  if (
+    extractS3EndpointKey(urlString, options.storageEndpoint, options.bucketName)
+  ) {
+    const stored = await readOwnedBucketObject(
+      urlString,
+      options,
+      options.maxBytes ?? DEFAULT_MAX_IMAGE_ASSET_BYTES,
+    );
+    if (stored) return stored;
+    throw new BadRequestException(
+      'Não foi possível ler a imagem no armazenamento local.',
+    );
+  }
+
   const parsed = assertSafeImageUrl(urlString);
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_IMAGE_ASSET_BYTES;
   const timeoutMs = options.timeoutMs ?? DEFAULT_IMAGE_DOWNLOAD_TIMEOUT_MS;

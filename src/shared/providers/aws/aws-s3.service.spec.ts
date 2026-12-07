@@ -86,3 +86,74 @@ describe('AwsS3Service credenciais entre contas', () => {
     expect(typeof client.config.credentials).toBe('function');
   });
 });
+
+describe('AwsS3Service na stack local (LocalStack)', () => {
+  const ENDPOINT = 'http://localhost:4566';
+  const local = (): AwsS3Service =>
+    buildService('clubinho-nib-storage', {
+      ENVIRONMENT: 'local',
+      AWS_S3_ENDPOINT: `${ENDPOINT}/`,
+      AWS_S3_ROLE_ARN: 'arn:aws:iam::697760557838:role/clubinho-api-storage',
+    });
+  const clientOf = (service: AwsS3Service): S3Client =>
+    (service as unknown as { s3Client: S3Client }).s3Client;
+
+  it('nunca assume a role real nem usa chaves reais com o endpoint local', async () => {
+    const client = clientOf(local());
+    expect(client.config.forcePathStyle).toBe(true);
+    const credentials = await client.config.credentials();
+    expect(credentials.accessKeyId).toBe('test');
+    expect(credentials.secretAccessKey).toBe('test');
+    const endpoint = await client.config.endpoint?.();
+    expect(endpoint?.hostname).toBe('localhost');
+    expect(endpoint?.port).toBe(4566);
+  });
+
+  it('grava e devolve a URL path-style do LocalStack', async () => {
+    const service = local();
+    const send = jest
+      .spyOn(clientOf(service), 'send')
+      .mockResolvedValue({} as never);
+    const url = await service.upload({
+      originalname: 'capa da lição.png',
+      buffer: Buffer.from('x'),
+      mimetype: 'image/png',
+    } as Express.Multer.File);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(url).toMatch(
+      /^http:\/\/localhost:4566\/clubinho-nib-storage\/local\/uploads\/\d+_[0-9a-f]{8}_capa_da_li__o\.png$/,
+    );
+    expect(service.extractKey(url)).toMatch(/^local\/uploads\//);
+  });
+
+  it('lê a chave só do próprio bucket no endpoint local', () => {
+    const service = local();
+    expect(
+      service.extractKey(
+        `${ENDPOINT}/clubinho-nib-storage/local/uploads/a.png`,
+      ),
+    ).toBe('local/uploads/a.png');
+    expect(
+      service.extractKey(`${ENDPOINT}/outro-bucket/local/uploads/a.png`),
+    ).toBeNull();
+    expect(
+      service.extractKey('http://localhost:9999/clubinho-nib-storage/a.png'),
+    ).toBeNull();
+    expect(
+      service.extractKey(`${ENDPOINT}/clubinho-nib-storage/../segredo`),
+    ).toBeNull();
+  });
+
+  it('sem o endpoint continua gerando a URL da AWS (produção)', async () => {
+    const service = buildService('clubinho-nib-storage');
+    jest.spyOn(clientOf(service), 'send').mockResolvedValue({} as never);
+    const url = await service.upload({
+      originalname: 'a.png',
+      buffer: Buffer.from('x'),
+      mimetype: 'image/png',
+    } as Express.Multer.File);
+    expect(url).toMatch(
+      /^https:\/\/clubinho-nib-storage\.s3\.amazonaws\.com\/production\/uploads\//,
+    );
+  });
+});
