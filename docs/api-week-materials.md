@@ -114,6 +114,14 @@ The media sent by the client is diffed against what is persisted:
 - items without an `id` are created, and an upload without a `fieldKey` fails with
   `MEDIA_FIELD_MISSING` before any write happens.
 
+### Route cover
+
+The public route keeps the Studio lesson cover when one is available. With an
+S3 endpoint configured, cover URLs must belong to that endpoint and bucket.
+The local stack seeds the default image at `local/cards/card_materiais.png`.
+Public route queries replace legacy external weekly covers with that local
+default without rewriting the stored route.
+
 ### Current week
 
 `POST /week-material-pages/current-week/:id` publishes a page as the week

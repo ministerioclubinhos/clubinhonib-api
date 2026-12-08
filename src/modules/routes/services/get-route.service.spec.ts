@@ -1,6 +1,8 @@
 import { Test } from '@nestjs/testing';
 
 import { GetMeditationService } from 'src/modules/meditations/services/get-meditation.service';
+import { WEEK_MATERIAL_ROUTE_IMAGE_URL } from 'src/modules/pages/week-material-page/constants';
+import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 
 import { RouteRepository } from '../route-page.repository';
 import { RouteEntity, RouteType } from '../route-page.entity';
@@ -28,6 +30,7 @@ describe('GetRouteService', () => {
     findByEntityId: jest.fn(),
   };
   const getMeditationService = { getThisWeekMeditation: jest.fn() };
+  const s3 = { localObjectUrl: jest.fn(), isLocalObjectUrl: jest.fn() };
 
   let service: GetRouteService;
 
@@ -40,6 +43,7 @@ describe('GetRouteService', () => {
         GetRouteService,
         { provide: RouteRepository, useValue: routeRepo },
         { provide: GetMeditationService, useValue: getMeditationService },
+        { provide: AwsS3Service, useValue: s3 },
       ],
     }).compile();
 
@@ -50,6 +54,25 @@ describe('GetRouteService', () => {
     getMeditationService.getThisWeekMeditation.mockResolvedValue(null);
 
     await expect(service.findAllRoutes()).resolves.toEqual([route]);
+  });
+
+  it('expõe a capa padrão local para rotas semanais antigas', async () => {
+    const legacy = { ...route, image: WEEK_MATERIAL_ROUTE_IMAGE_URL };
+    const cover = 'http://localhost:4566/bucket/local/cards/card_materiais.png';
+    routeRepo.findAllRoutes.mockResolvedValue([legacy]);
+    routeRepo.findById.mockResolvedValue(legacy);
+    getMeditationService.getThisWeekMeditation.mockResolvedValue(null);
+    s3.localObjectUrl.mockReturnValueOnce(cover).mockReturnValueOnce(cover);
+    s3.isLocalObjectUrl.mockReturnValueOnce(false).mockReturnValueOnce(false);
+
+    await expect(service.findAllRoutes()).resolves.toEqual([
+      { ...legacy, image: cover },
+    ]);
+    await expect(service.findById(legacy.id)).resolves.toEqual({
+      ...legacy,
+      image: cover,
+    });
+    expect(legacy.image).toBe(WEEK_MATERIAL_ROUTE_IMAGE_URL);
   });
 
   it('acrescenta um item por dia da meditação da semana', async () => {

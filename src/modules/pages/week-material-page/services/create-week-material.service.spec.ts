@@ -56,7 +56,12 @@ describe('WeekMaterialsPageCreateService', () => {
     savePage: jest.fn(),
     findOnePageById: jest.fn(),
   };
-  const s3 = { upload: jest.fn(), delete: jest.fn() };
+  const s3 = {
+    upload: jest.fn(),
+    delete: jest.fn(),
+    localObjectUrl: jest.fn(),
+    isLocalObjectUrl: jest.fn(),
+  };
   const createRouteService = {
     createRouteWithAvailablePath: jest.fn(),
   };
@@ -301,6 +306,54 @@ describe('WeekMaterialsPageCreateService', () => {
     ).toHaveBeenCalledWith(
       manager,
       expect.objectContaining({ image: WEEK_MATERIAL_ROUTE_IMAGE_URL }),
+      WEEK_MATERIAL_ROUTE_PATH_PREFIX,
+      undefined,
+    );
+  });
+
+  it('publishes a cover from the configured local bucket', async () => {
+    const cover = 'http://localhost:4566/bucket/local/uploads/cover.png';
+    s3.localObjectUrl.mockReturnValueOnce(
+      'http://localhost:4566/bucket/local/cards/card_materiais.png',
+    );
+    s3.isLocalObjectUrl.mockReturnValueOnce(true);
+
+    await service.createWeekMaterialsPage(
+      validDto(),
+      {},
+      { routeImageUrl: cover },
+    );
+
+    expect(s3.isLocalObjectUrl).toHaveBeenCalledWith(cover);
+    expect(
+      createRouteService.createRouteWithAvailablePath,
+    ).toHaveBeenCalledWith(
+      manager,
+      expect.objectContaining({ image: cover }),
+      WEEK_MATERIAL_ROUTE_PATH_PREFIX,
+      undefined,
+    );
+  });
+
+  it('uses the local fallback instead of an external cover in the local stack', async () => {
+    const fallback =
+      'http://localhost:4566/bucket/local/cards/card_materiais.png';
+    s3.localObjectUrl.mockReturnValueOnce(fallback);
+    s3.isLocalObjectUrl.mockReturnValueOnce(false);
+
+    await service.createWeekMaterialsPage(
+      validDto(),
+      {},
+      {
+        routeImageUrl: WEEK_MATERIAL_ROUTE_IMAGE_URL,
+      },
+    );
+
+    expect(
+      createRouteService.createRouteWithAvailablePath,
+    ).toHaveBeenCalledWith(
+      manager,
+      expect.objectContaining({ image: fallback }),
       WEEK_MATERIAL_ROUTE_PATH_PREFIX,
       undefined,
     );

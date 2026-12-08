@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { GetMeditationService } from 'src/modules/meditations/services/get-meditation.service';
+import { WEEK_MATERIAL_ENTITY_TYPE } from 'src/modules/pages/week-material-page/constants';
+import { resolveLocalWeekMaterialRouteImage } from 'src/modules/pages/week-material-page/week-material-route-image.utils';
+import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 
 import { RouteRepository } from '../route-page.repository';
 import { RouteEntity } from '../route-page.entity';
@@ -12,6 +15,7 @@ export class GetRouteService {
   constructor(
     private readonly routeRepo: RouteRepository,
     private readonly getMeditationService: GetMeditationService,
+    private readonly s3: AwsS3Service,
   ) {}
 
   /**
@@ -22,7 +26,9 @@ export class GetRouteService {
    */
   async findAllRoutes(): Promise<RouteEntity[]> {
     const meditation = await this.getMeditationService.getThisWeekMeditation();
-    const routes = await this.routeRepo.findAllRoutes();
+    const routes = (await this.routeRepo.findAllRoutes()).map((route) =>
+      this.withLocalMaterialCover(route),
+    );
 
     if (!meditation) return routes;
 
@@ -50,7 +56,14 @@ export class GetRouteService {
   }
 
   async findById(id: string): Promise<RouteEntity | null> {
-    return this.routeRepo.findById(id);
+    const route = await this.routeRepo.findById(id);
+    return route ? this.withLocalMaterialCover(route) : null;
+  }
+
+  private withLocalMaterialCover(route: RouteEntity): RouteEntity {
+    if (route.entityType !== String(WEEK_MATERIAL_ENTITY_TYPE)) return route;
+    const image = resolveLocalWeekMaterialRouteImage(this.s3, route.image);
+    return image && image !== route.image ? { ...route, image } : route;
   }
 
   /** A rota de uma entidade, ou `null` quando ela não tem rota. */

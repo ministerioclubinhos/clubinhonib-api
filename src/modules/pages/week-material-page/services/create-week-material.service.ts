@@ -27,6 +27,7 @@ import {
   WEEK_MATERIAL_ROUTE_IMAGE_URL,
   WEEK_MATERIAL_ROUTE_PATH_PREFIX,
 } from '../constants';
+import { resolveLocalWeekMaterialRouteImage } from '../week-material-route-image.utils';
 
 @Injectable()
 export class WeekMaterialsPageCreateService {
@@ -176,11 +177,13 @@ export class WeekMaterialsPageCreateService {
 
   /**
    * Image of the route card. Only a server-side caller can choose it (the
-   * Studio's lesson cover) and only an https address is accepted; anything
-   * else keeps the shared week-material card.
+   * Studio's lesson cover). The local stack accepts a cover from its own
+   * bucket. Outside that stack, HTTPS images keep the established contract.
    */
   private routeImageFor(options: WeekMaterialCreateOptions): string {
     const image = options.routeImageUrl?.trim();
+    const localImage = resolveLocalWeekMaterialRouteImage(this.s3, image);
+    if (localImage) return localImage;
     return image && image.startsWith('https://')
       ? image
       : WEEK_MATERIAL_ROUTE_IMAGE_URL;

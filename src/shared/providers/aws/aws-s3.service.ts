@@ -77,9 +77,21 @@ export class AwsS3Service {
 
   /** Public URL of an object of this bucket. */
   private objectUrl(key: string): string {
+    return (
+      this.localObjectUrl(key) ??
+      `https://${this.bucketName}.s3.amazonaws.com/${key}`
+    );
+  }
+
+  /** URL pública de um objeto preparado para a stack com endpoint próprio. */
+  localObjectUrl(key: string): string | null {
     return this.endpoint
       ? buildS3EndpointObjectUrl(this.endpoint, this.bucketName, key)
-      : `https://${this.bucketName}.s3.amazonaws.com/${key}`;
+      : null;
+  }
+
+  isLocalObjectUrl(url: string): boolean {
+    return Boolean(extractS3EndpointKey(url, this.endpoint, this.bucketName));
   }
 
   async upload(file: Express.Multer.File): Promise<string> {

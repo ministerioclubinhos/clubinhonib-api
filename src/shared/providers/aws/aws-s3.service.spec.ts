@@ -156,4 +156,23 @@ describe('AwsS3Service na stack local (LocalStack)', () => {
       /^https:\/\/clubinho-nib-storage\.s3\.amazonaws\.com\/production\/uploads\//,
     );
   });
+
+  it('identifica apenas a URL pública do próprio bucket local', () => {
+    const service = local();
+    const url = service.localObjectUrl('local/cards/card_materiais.png');
+    expect(url).toBe(
+      'http://localhost:4566/clubinho-nib-storage/local/cards/card_materiais.png',
+    );
+    expect(service.isLocalObjectUrl(url ?? '')).toBe(true);
+    expect(
+      service.isLocalObjectUrl(
+        'http://localhost:4566/outro-bucket/local/cards/card_materiais.png',
+      ),
+    ).toBe(false);
+    expect(
+      service.isLocalObjectUrl(
+        'https://clubinho-nib-storage.s3.amazonaws.com/local/cards/card_materiais.png',
+      ),
+    ).toBe(false);
+  });
 });
