@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { ConfigService } from '@nestjs/config';
 import { GetAiProviderSettingsService } from 'src/modules/ai-lessons/services/get-ai-provider-settings.service';
+import { sharp } from 'src/modules/ai-lessons/utils/sharp.utils';
 import { AiProviderTransportProvider } from './ai-provider-transport.provider';
 import {
   extractSourceData,
@@ -204,6 +205,19 @@ describe('fake AI responses', () => {
     );
     expect(extractSourceData({ text: 'SOURCE_DATA\nnão é json' })).toEqual({});
     expect(extractSourceData(null)).toEqual({});
+  });
+
+  it('provides a decodable PNG with enough pixels to exercise the cover crop', async () => {
+    const bytes = Buffer.from(AI_FAKE_PNG_BASE64, 'base64');
+
+    await expect(sharp(bytes).metadata()).resolves.toMatchObject({
+      format: 'png',
+      width: 48,
+      height: 48,
+    });
+    await expect(sharp(bytes).raw().toBuffer()).resolves.toHaveLength(
+      48 * 48 * 3,
+    );
   });
 
   it('answers images, model lists and Gemini in the provider format', () => {

@@ -223,7 +223,7 @@ function ok(data: unknown): AiQueueResponse {
 /**
  * Resposta simulada para um pedido da fila de IA, no formato do provedor.
  * Nunca faz rede. Respostas JSON seguem o schema pedido; rotas de imagem
- * devolvem um PNG 1×1.
+ * devolvem um PNG 48×48.
  */
 export function fakeAiResponse(request: AiQueueRequest): AiQueueResponse {
   const path = new URL(request.url).pathname;
