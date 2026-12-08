@@ -7,6 +7,7 @@ import {
   ErrorCode,
 } from 'src/shared/exceptions';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
+import { resolveLocalWeekMaterialRouteImage } from '../week-material-route-image.utils';
 import { GetRouteService } from 'src/modules/routes/services/get-route.service';
 import { UpdateRouteService } from 'src/modules/routes/services/update-route.service';
 import { RouteEntity, RouteType } from 'src/modules/routes/route-page.entity';
@@ -189,7 +190,9 @@ export class WeekMaterialsPageUpdateService {
         current: route.current,
         type: RouteType.PAGE,
         // Editing the page keeps the image it was published with.
-        image: route.image || WEEK_MATERIAL_ROUTE_IMAGE_URL,
+        image:
+          resolveLocalWeekMaterialRouteImage(this.s3, route.image) ??
+          (route.image || WEEK_MATERIAL_ROUTE_IMAGE_URL),
       },
       WEEK_MATERIAL_ROUTE_PATH_PREFIX,
       manager,

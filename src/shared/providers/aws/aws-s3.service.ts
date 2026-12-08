@@ -8,6 +8,15 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
 } from '@aws-sdk/client-s3';
+import {
+  S3_ENDPOINT_CONFIG_KEY,
+  S3_LOCAL_ENDPOINT_CREDENTIALS,
+} from './s3-endpoint.constants';
+import {
+  buildS3EndpointObjectUrl,
+  extractS3EndpointKey,
+  normalizeS3Endpoint,
+} from './s3-endpoint.utils';
 
 @Injectable()
 export class AwsS3Service {
@@ -16,6 +25,8 @@ export class AwsS3Service {
   private readonly bucketName: string;
   private readonly region: string;
   private readonly environment: string;
+  /** LocalStack origin on the local stack; `null` in production. */
+  private readonly endpoint: string | null;
 
   constructor(private readonly configService: ConfigService) {
     this.region = this.configService.get<string>('AWS_REGION') || 'us-east-2';
@@ -32,6 +43,20 @@ export class AwsS3Service {
     // padrão em desenvolvimento) assume a role da conta clubinho, com
     // credenciais temporárias renovadas pelo SDK. Sem a role configurada, cai
     // na cadeia padrão (útil para testes e para a mesma conta).
+    this.endpoint = normalizeS3Endpoint(
+      this.configService.get<string>(S3_ENDPOINT_CONFIG_KEY),
+    );
+    if (this.endpoint) {
+      // Local stack: LocalStack only, never a real key or role.
+      this.s3Client = new S3Client({
+        region: this.region,
+        endpoint: this.endpoint,
+        forcePathStyle: true,
+        credentials: { ...S3_LOCAL_ENDPOINT_CREDENTIALS },
+      });
+      return;
+    }
+
     const roleArn = this.configService.get<string>('AWS_S3_ROLE_ARN');
     this.s3Client = new S3Client({
       region: this.region,
@@ -48,6 +73,25 @@ export class AwsS3Service {
           }
         : {}),
     });
+  }
+
+  /** Public URL of an object of this bucket. */
+  private objectUrl(key: string): string {
+    return (
+      this.localObjectUrl(key) ??
+      `https://${this.bucketName}.s3.amazonaws.com/${key}`
+    );
+  }
+
+  /** URL pública de um objeto preparado para a stack com endpoint próprio. */
+  localObjectUrl(key: string): string | null {
+    return this.endpoint
+      ? buildS3EndpointObjectUrl(this.endpoint, this.bucketName, key)
+      : null;
+  }
+
+  isLocalObjectUrl(url: string): boolean {
+    return Boolean(extractS3EndpointKey(url, this.endpoint, this.bucketName));
   }
 
   async upload(file: Express.Multer.File): Promise<string> {
@@ -69,7 +113,7 @@ export class AwsS3Service {
 
     try {
       await this.s3Client.send(command);
-      return `https://${this.bucketName}.s3.amazonaws.com/${key}`;
+      return this.objectUrl(key);
     } catch (err: unknown) {
       const error = err as Error;
       this.logger.error(`Error uploading to S3: ${error.message}`);
@@ -82,6 +126,7 @@ export class AwsS3Service {
    * — `bucket.s3[.regiao].amazonaws.com/chave` e
    * `s3.regiao.amazonaws.com/bucket/chave` — porque só a primeira é gerada
    * aqui: comparar apenas com ela deixaria arquivos antigos sem apagar.
+   * Na stack local aceita também `endpoint/bucket/chave` do LocalStack.
    * Devolve `null` para uma URL de outro bucket ou de outro domínio.
    */
   extractKey(url: string): string | null {
@@ -91,6 +136,13 @@ export class AwsS3Service {
     } catch {
       return null;
     }
+
+    const endpointKey = extractS3EndpointKey(
+      url,
+      this.endpoint,
+      this.bucketName,
+    );
+    if (endpointKey) return endpointKey;
 
     if (!parsed.hostname.endsWith('.amazonaws.com')) return null;
 

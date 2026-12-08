@@ -145,6 +145,72 @@ describe('assertSafeImageUrl & downloadSafeImageBuffer (BE01 SSRF and asset safe
     ).toBeNull();
   });
 
+  it('aceita o endpoint do LocalStack só quando configurado e no prefixo de uploads', () => {
+    const endpoint = 'http://localhost:4566';
+    const localUrl = `${endpoint}/clubinho-bucket/local/uploads/lesson-1-visual-01.png`;
+    expect(
+      extractAuthorizedStudioBucketKey(localUrl, 'clubinho-bucket', endpoint),
+    ).toBe('local/uploads/lesson-1-visual-01.png');
+    // Sem endpoint configurado, localhost continua recusado (SSRF).
+    expect(
+      extractAuthorizedStudioBucketKey(localUrl, 'clubinho-bucket'),
+    ).toBeNull();
+    expect(
+      extractAuthorizedStudioBucketKey(
+        `${endpoint}/clubinho-bucket/private/secret.txt`,
+        'clubinho-bucket',
+        endpoint,
+      ),
+    ).toBeNull();
+    expect(
+      extractAuthorizedStudioBucketKey(
+        `${endpoint}/other-bucket/local/uploads/item.png`,
+        'clubinho-bucket',
+        endpoint,
+      ),
+    ).toBeNull();
+  });
+
+  it('lê pelo SDK as artes do LocalStack e nunca baixa de localhost por HTTP', async () => {
+    const endpoint = 'http://localhost:4566';
+    const url = `${endpoint}/clubinho-bucket/local/uploads/lesson-1-visual-01.png`;
+    const httpGet = jest.fn();
+    const reader = jest.fn().mockResolvedValue(VALID_PNG_BUFFER);
+    await expect(
+      downloadSafeImageBuffer(url, {
+        bucketName: 'clubinho-bucket',
+        storageEndpoint: endpoint,
+        s3ObjectReader: reader,
+        httpGet,
+      }),
+    ).resolves.toEqual(VALID_PNG_BUFFER);
+    expect(reader).toHaveBeenCalledWith(
+      'local/uploads/lesson-1-visual-01.png',
+      url,
+    );
+
+    reader.mockRejectedValueOnce(new Error('NoSuchKey'));
+    await expect(
+      downloadSafeImageBuffer(url, {
+        bucketName: 'clubinho-bucket',
+        storageEndpoint: endpoint,
+        s3ObjectReader: reader,
+        httpGet,
+      }),
+    ).rejects.toThrow('armazenamento local');
+    expect(httpGet).not.toHaveBeenCalled();
+
+    // Sem o endpoint configurado, a mesma URL continua barrada pela guarda.
+    await expect(
+      downloadSafeImageBuffer(url, {
+        bucketName: 'clubinho-bucket',
+        s3ObjectReader: reader,
+        httpGet,
+      }),
+    ).rejects.toThrow();
+    expect(httpGet).not.toHaveBeenCalled();
+  });
+
   it('valida assinatura binária e tamanho máximo do buffer de imagem', () => {
     expect(assertValidImageBuffer(VALID_PNG_BUFFER)).toBe('png');
     expect(assertValidImageBuffer(VALID_JPEG_BUFFER)).toBe('jpeg');

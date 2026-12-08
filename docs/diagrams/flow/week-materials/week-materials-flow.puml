@@ -1,5 +1,5 @@
-@startuml Week Materials Flow - Clubinho NIB API
-!theme plain
+@startuml
+skinparam shadowing false
 hide footbox
 title Week materials — authoring and publication
 
@@ -23,6 +23,10 @@ else Admin create or update
   Service -> Repository : transaction: persist page
   Service -> Content : create/upsert route and synchronize media\n(new page: free path base, base_1, base_2;\ninsert collision retries the next suffix in a savepoint)
   Content -> S3 : upload/replace/delete changed files
+  note right of Content
+    No LocalStack a rota conserva a capa do bucket local
+    ou usa a capa padrão preparada por run.sh.
+  end note
   Service -> Notify : announce newly created material after commit
   Service --> Client : WeekMaterialsPageResponseDTO
 else Publish current week

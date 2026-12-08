@@ -1,10 +1,12 @@
 import { AiProviderSettingsModule } from './ai-provider-settings.module';
+import { UserModule } from 'src/core/user/user.module';
 import { AiRequestQueueModule } from 'src/shared/providers/ai-queue/ai-request-queue.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LessonEntity } from './entities/lesson.entity';
 import { LessonVersionEntity } from './entities/lesson-version.entity';
 import { LessonCommentEntity } from './entities/lesson-comment.entity';
+import { LessonReviewEventEntity } from './entities/lesson-review-event.entity';
 import { LessonStageEntity } from './entities/lesson-stage.entity';
 import { AdminLessonPromptEntity } from './entities/admin-lesson-prompt.entity';
 import { AiLessonsController } from './controllers/ai-lessons.controller';
@@ -49,10 +51,13 @@ import { LessonImageBriefService } from './services/lesson-image-brief.service';
       LessonStageEntity,
       LessonVersionEntity,
       LessonCommentEntity,
+      LessonReviewEventEntity,
       AdminLessonPromptEntity,
     ]),
     WeekMaterialsPageModule,
     MediaModule,
+    // Who acted, for the review history (service contract, never the repository).
+    UserModule,
   ],
   controllers: [AiLessonsController, AiProvidersController],
   providers: [

@@ -97,12 +97,13 @@ describe('lesson cover brief', () => {
   it('accepts a complete answer and writes the title in capitals', () => {
     const parsed = parseCoverBrief(aiAnswer, regular);
 
-    expect(parsed).toEqual({
-      brief: expect.objectContaining({
+    expect(Object.keys(parsed)).toEqual(['brief']);
+    expect(parsed).toMatchObject({
+      brief: {
         headline: 'O BOM PASTOR',
         origin: 'AI',
-        character: expect.objectContaining({ name: 'Davi' }),
-      }),
+        character: { name: 'Davi' },
+      },
     });
   });
 

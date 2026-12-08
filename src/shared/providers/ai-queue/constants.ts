@@ -110,9 +110,9 @@ export const AI_QUEUE_GEMINI_MODELS_QUERY = '?pageSize=1000';
 export const AI_PROVIDER_MODE_ENV = 'AI_PROVIDER_MODE';
 /** Texto usado nas respostas simuladas quando não há o que ecoar. */
 export const AI_FAKE_TEXT = 'Resposta simulada (AI_PROVIDER_MODE=fake).';
-/** PNG 1×1 transparente devolvido pelas rotas de imagem no modo simulado. */
+/** PNG 48×48 das rotas de imagem simuladas, com área para exercitar o recorte 3:2. */
 export const AI_FAKE_PNG_BASE64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR1sAAAAASUVORK5CYII=';
+  'iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAAA1BMVEV7qL0s0EO7AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAGUlEQVRIie3BgQAAAADDoPlT3+AEVQEA0DEJMAAByFz+gAAAAABJRU5ErkJggg==';
 /** Identificador de resposta simulado: o Estúdio exige um id para encadear versões. */
 export const AI_FAKE_RESPONSE_ID = 'resp_fake_ai_provider_mode';
 /**

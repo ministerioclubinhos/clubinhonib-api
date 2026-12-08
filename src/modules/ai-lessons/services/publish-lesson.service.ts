@@ -135,11 +135,14 @@ export class PublishLessonService {
     return matches.length === 1 ? { id: matches[0].id } : null;
   }
 
+  /** Every path that ends published (request, recovery, reconcile job) is recorded. */
   private async markPublished(
     lesson: LessonEntity,
     weekMaterialId: string,
     manager: EntityManager,
+    actorId?: string | null,
   ): Promise<void> {
+    const fromLessonStatus = lesson.status;
     lesson.status = LessonStatus.PUBLISHED;
     lesson.weekMaterialId = weekMaterialId;
     await this.repo.updateLesson(
@@ -151,6 +154,17 @@ export class PublishLessonService {
         publicationLeaseUntil: null,
         publicationReservedVersionsJson: null,
         publicationFailureMessage: null,
+      },
+      manager,
+    );
+    await this.support.recordReviewEvent(
+      {
+        lessonId: lesson.id,
+        action: LessonWorkflowAction.PUBLISH,
+        actorId,
+        fromLessonStatus,
+        toLessonStatus: LessonStatus.PUBLISHED,
+        weekMaterialId,
       },
       manager,
     );
@@ -225,7 +239,7 @@ export class PublishLessonService {
       // Read under the lesson lock: a page may exist from an interrupted run.
       const existing = await this.findExistingWeekMaterialPage(id, publishing);
       if (existing) {
-        await this.markPublished(locked, existing.id, manager);
+        await this.markPublished(locked, existing.id, manager, actorId);
         return { publishedId: existing.id };
       }
       if (republishing) {
@@ -461,7 +475,7 @@ export class PublishLessonService {
       this.logger.warn(
         `Lição ${locked.id} mudou durante a publicação do material ${weekMaterialId}: itens restaurados para aprovado [${restored.join(', ')}]; itens com conteúdo diferente do publicado [${diverged.join(', ')}].`,
       );
-    await this.markPublished(locked, weekMaterialId, manager);
+    await this.markPublished(locked, weekMaterialId, manager, actorId);
   }
 
   /** Returns the page id when the failed attempt still ended up published. */
@@ -534,6 +548,8 @@ export class PublishLessonService {
       LessonStatus.PUBLISHED,
       LessonStatus.ARCHIVED,
       'Somente uma lição publicada pode ser arquivada.',
+      LessonWorkflowAction.ARCHIVE,
+      actorId,
     );
     this.support.audit(LessonWorkflowAction.ARCHIVE, id, actorId);
     return this.lessons.getById(id);
@@ -545,6 +561,8 @@ export class PublishLessonService {
       LessonStatus.ARCHIVED,
       LessonStatus.PUBLISHED,
       'Somente uma lição arquivada pode ser restaurada.',
+      LessonWorkflowAction.UNARCHIVE,
+      actorId,
     );
     this.support.audit(LessonWorkflowAction.UNARCHIVE, id, actorId);
     return this.lessons.getById(id);
@@ -555,6 +573,8 @@ export class PublishLessonService {
     from: LessonStatus,
     to: LessonStatus,
     invalidStateMessage: string,
+    action: LessonWorkflowAction,
+    actorId?: string,
   ): Promise<void> {
     await this.repo.runInTransaction(async (manager) => {
       const locked = await this.repo.findLessonByIdForUpdate(id, manager);
@@ -565,6 +585,16 @@ export class PublishLessonService {
           invalidStateMessage,
         );
       await this.repo.updateLesson(locked.id, { status: to }, manager);
+      await this.support.recordReviewEvent(
+        {
+          lessonId: locked.id,
+          action,
+          actorId,
+          fromLessonStatus: from,
+          toLessonStatus: to,
+        },
+        manager,
+      );
     });
   }
 }

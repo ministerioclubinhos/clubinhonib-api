@@ -17,6 +17,7 @@ import { normalizeLessonDocumentHeader } from '../utils';
 import { reconcileStageStructuredContent } from '../utils/lesson-canonical-content.utils';
 import {
   assertLessonMutable,
+  isLessonInReviewCycle,
   lessonContentChecksum,
   lessonCurrentVersion,
   lessonStableStringify,
@@ -100,6 +101,10 @@ export class UpdateLessonContentService {
       const version = await this.repo.saveVersion(entity, manager);
       savedVersionId = version.id;
       const previousStatus = stage.status;
+      const previousLessonStatus = lesson.status;
+      const answersReview =
+        isLessonInReviewCycle(lesson.stages.map((item) => item.status)) ||
+        (await this.repo.hasReviewEvents(id, manager));
       stage.currentVersionId = version.id;
       stage.status = LessonStageStatus.DRAFT;
       await this.repo.updateStage(
@@ -118,6 +123,22 @@ export class UpdateLessonContentService {
         manager,
         previousStatus,
       );
+      if (answersReview) {
+        await this.support.recordReviewEvent(
+          {
+            lessonId: id,
+            action: LessonWorkflowAction.SAVE_CONTENT,
+            actorId: userId,
+            stageType: dto.stage,
+            fromStageStatus: previousStatus,
+            toStageStatus: stage.status,
+            fromLessonStatus: previousLessonStatus,
+            toLessonStatus: lesson.status,
+            versionId: version.id,
+          },
+          manager,
+        );
+      }
     });
     if (savedVersionId)
       this.support.audit(LessonWorkflowAction.SAVE_CONTENT, id, userId, {

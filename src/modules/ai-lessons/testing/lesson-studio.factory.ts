@@ -19,6 +19,7 @@ import { LessonGenerationProgressService } from '../services/lesson-generation-p
 import { LessonImageBriefService } from '../services/lesson-image-brief.service';
 import { MemoryLessonProgressStore } from './memory-lesson-progress.store';
 import { LessonStudioSupportService } from '../services/lesson-studio-support.service';
+import type { LessonActorDirectory } from '../types/lesson-actor.types';
 import { PdfLibreOfficeService } from '../services/pdf-libreoffice.service';
 import { PublishLessonService } from '../services/publish-lesson.service';
 import { GenerateLessonCoverService } from '../services/generate-lesson-cover.service';
@@ -26,6 +27,11 @@ import { UpdateLessonVerseService } from '../services/update-lesson-verse.servic
 import { UpdateLessonCoverService } from '../services/update-lesson-cover.service';
 import { UpdateLessonContentService } from '../services/update-lesson-content.service';
 import { UpdateLessonReviewService } from '../services/update-lesson-review.service';
+
+/** Specs that do not care about names: every actor is unknown (null name). */
+const UNKNOWN_ACTORS: LessonActorDirectory = {
+  findOne: () => Promise.reject(new Error('usuário desconhecido')),
+};
 
 export interface LessonStudioServices {
   service: LessonDraftService;
@@ -59,9 +65,10 @@ export function createLessonStudio(
   adminPrompts: AdminLessonPromptService,
   config: ConfigService,
   media: MediaItemProcessor,
+  users: LessonActorDirectory = UNKNOWN_ACTORS,
 ): LessonStudioServices {
   const lessons = new GetLessonService(repo);
-  const support = new LessonStudioSupportService(repo, s3, media);
+  const support = new LessonStudioSupportService(repo, s3, media, users);
   const assets = new LessonAssetGenerationService(s3);
   const progressStore = new MemoryLessonProgressStore();
   const progress = new LessonGenerationProgressService(progressStore);

@@ -5,6 +5,7 @@ import type { RegenerateStageImagesRequestDto } from '../dto/generate-stage-requ
 import { LessonGenerationPhase } from '../enums/lesson-generation-phase.enum';
 import type { LessonGenerationProgress } from '../types/lesson-generation-progress.types';
 import { ConfigService } from '@nestjs/config';
+import { UserRole } from 'src/core/auth/auth.types';
 import { WeekMaterialsPageCreateService } from 'src/modules/pages/week-material-page/services/create-week-material.service';
 import { WeekMaterialsPageGetService } from 'src/modules/pages/week-material-page/services/get-week-material.service';
 import { AppConflictException, ErrorCode } from 'src/shared/exceptions';
@@ -29,7 +30,10 @@ import {
   LessonVisualType,
   SPECIAL_LESSON_STAGE_ORDER,
 } from '../enums/lesson.enums';
-import { LessonFailureCode } from '../enums/lesson-failure-code.enum';
+import {
+  LessonFailureCode,
+  LessonWorkflowAction,
+} from '../enums/lesson-failure-code.enum';
 import { LessonLlmProviderContract } from '../providers/lesson-llm.types';
 import { AiLessonsRepository } from '../repositories/ai-lessons.repository';
 import {
@@ -146,6 +150,7 @@ describe('LessonDraftService studio workflow', () => {
   const adminPrompts = { effective: jest.fn() };
   const media = { discardUnreferencedUploads: jest.fn() };
   const config = { get: jest.fn() };
+  const users = { findOne: jest.fn() };
   const snapshot = {
     provider: llm as unknown as LessonLlmProviderContract,
     metadata: {
@@ -186,6 +191,7 @@ describe('LessonDraftService studio workflow', () => {
     llm.createAttemptProvider.mockResolvedValue(snapshot);
     adminPrompts.effective.mockResolvedValue('PROMPT EFETIVO');
     s3.delete.mockResolvedValue(undefined);
+    users.findOne.mockResolvedValue({ id: USER_ID, name: 'Ana Revisora' });
     weekMaterialsGet.findAllPaginated.mockResolvedValue({ data: [], total: 0 });
     weekMaterialsGet.findOneBySourceLessonId.mockResolvedValue(null);
     weekMaterialsGet.findOnePage.mockImplementation((id: string) =>
@@ -208,6 +214,7 @@ describe('LessonDraftService studio workflow', () => {
       adminPrompts as unknown as AdminLessonPromptService,
       config as unknown as ConfigService,
       media as unknown as MediaItemProcessor,
+      users,
     );
     service = studio.service;
   });
@@ -382,6 +389,15 @@ describe('LessonDraftService studio workflow', () => {
         expect.anything(),
       );
       expect(weekMaterials.createWeekMaterialsPage).toHaveBeenCalledTimes(1);
+      expect(repo.insertReviewEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: LessonWorkflowAction.PUBLISH,
+          toLessonStatus: LessonStatus.PUBLISHED,
+          weekMaterialId: 'page-2',
+          actorId: USER_ID,
+        }),
+        expect.anything(),
+      );
     });
 
     it('devolve o vínculo existente sem recriar quando o material ainda existe', async () => {
@@ -1774,14 +1790,16 @@ describe('LessonDraftService studio workflow', () => {
 
       await change();
 
-      const saved = repo.saveVersion.mock.calls[0][0] as {
-        structuredDataJson: {
-          story: string;
-          memoryVerse: Record<string, string>;
-        };
-        tiptapAstJson: { content: Array<Record<string, unknown>> };
-        changeSummary: string;
-      };
+      const [saved] = repo.saveVersion.mock.calls[0] as [
+        {
+          structuredDataJson: {
+            story: string;
+            memoryVerse: Record<string, string>;
+          };
+          tiptapAstJson: { content: Array<Record<string, unknown>> };
+          changeSummary: string;
+        },
+      ];
       expect(saved.structuredDataJson.story).toBe('Davi e a funda.');
       expect(saved.structuredDataJson.memoryVerse).toEqual({
         text: 'O Senhor é o meu pastor; nada me faltará.',
@@ -1846,9 +1864,9 @@ describe('LessonDraftService studio workflow', () => {
       withVerse(LessonStatus.IN_PROGRESS, LessonStageStatus.PRODUCER_APPROVED);
 
       await expect(change({ acknowledgeImpact: false })).rejects.toMatchObject({
-        response: expect.objectContaining({
+        response: {
           code: ErrorCode.LESSON_VERSE_CHANGE_NOT_ACKNOWLEDGED,
-        }),
+        },
       });
       expect(repo.saveVersion).not.toHaveBeenCalled();
     });
@@ -1895,9 +1913,9 @@ describe('LessonDraftService studio workflow', () => {
 
       withVerse(LessonStatus.IN_PROGRESS, LessonStageStatus.PRODUCER_APPROVED);
       await expect(change({ lockVersion: 9 })).rejects.toMatchObject({
-        response: expect.objectContaining({
+        response: {
           code: ErrorCode.LESSON_STAGE_LOCK_CONFLICT,
-        }),
+        },
       });
       expect(repo.saveVersion).not.toHaveBeenCalled();
     });
@@ -1914,9 +1932,9 @@ describe('LessonDraftService studio workflow', () => {
 
       await change();
 
-      const saved = repo.saveVersion.mock.calls[0][0] as {
-        tiptapAstJson: unknown;
-      };
+      const [saved] = repo.saveVersion.mock.calls[0] as [
+        { tiptapAstJson: unknown },
+      ];
       expect(JSON.stringify(saved.tiptapAstJson)).toContain(
         'O Senhor é o meu pastor',
       );
@@ -2118,13 +2136,360 @@ describe('LessonDraftService studio workflow', () => {
       repo.findLessonById.mockResolvedValue(
         makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.DRAFT),
       );
+      repo.findComment.mockResolvedValue({
+        id: 'comment-1',
+        sectionKey: LessonStageType.LESSON,
+        commentText: 'Ajustar a história',
+        isResolved: false,
+      });
       await service.resolveComment(LESSON_ID, 'comment-1', USER_ID);
-      expect(repo.resolveComment).toHaveBeenCalledWith(LESSON_ID, 'comment-1');
+      expect(repo.resolveComment).toHaveBeenCalledWith(
+        LESSON_ID,
+        'comment-1',
+        expect.anything(),
+      );
 
-      repo.resolveComment.mockResolvedValue(false);
+      repo.findComment.mockResolvedValue(null);
       await expect(
         service.resolveComment(LESSON_ID, 'missing', USER_ID),
       ).rejects.toMatchObject({ code: ErrorCode.COMMENT_NOT_FOUND });
+    });
+  });
+
+  describe('histórico de revisão', () => {
+    const events = () =>
+      repo.insertReviewEvent.mock.calls.map(
+        ([event]) => event as Record<string, unknown>,
+      );
+
+    it('registra a submissão com o status anterior, o novo e o nome do ator', async () => {
+      const lesson = makeLesson(
+        LessonStatus.PACKAGE_READY,
+        LessonStageStatus.PRODUCER_APPROVED,
+      );
+      repo.findLessonById.mockResolvedValue(lesson);
+
+      await service.submitPackageReview(LESSON_ID, USER_ID);
+
+      expect(events()).toEqual([
+        expect.objectContaining({
+          lessonId: LESSON_ID,
+          action: LessonWorkflowAction.SUBMIT_PACKAGE,
+          fromLessonStatus: LessonStatus.PACKAGE_READY,
+          toLessonStatus: LessonStatus.IN_REVIEW,
+          actorId: USER_ID,
+          actorName: 'Ana Revisora',
+          actorRole: UserRole.ADMIN,
+        }),
+      ]);
+      // Written in the transition's own transaction.
+      expect(repo.insertReviewEvent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it('registra a versão editada de um item devolvido na mesma transação', async () => {
+      const lesson = makeLesson(
+        LessonStatus.CHANGES_REQUESTED,
+        LessonStageStatus.IN_REVIEW,
+        { [LessonStageType.LESSON]: LessonStageStatus.CHANGES_REQUESTED },
+      );
+      stageOf(lesson, LessonStageType.LESSON).versions[0].tiptapAstJson = {
+        type: 'doc',
+        content: [{ type: 'paragraph' }],
+      };
+      repo.findLessonById.mockResolvedValue(lesson);
+      repo.saveVersion.mockResolvedValue({ id: 'version-reviewed-edit' });
+
+      await service.saveContent(
+        LESSON_ID,
+        {
+          stage: LessonStageType.LESSON,
+          lockVersion: 1,
+          tiptapAstJson: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ type: 'text', text: 'Texto revisado' }],
+              },
+            ],
+          },
+        },
+        USER_ID,
+      );
+
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.SAVE_CONTENT,
+          stageType: LessonStageType.LESSON,
+          fromStageStatus: LessonStageStatus.CHANGES_REQUESTED,
+          toStageStatus: LessonStageStatus.DRAFT,
+          fromLessonStatus: LessonStatus.CHANGES_REQUESTED,
+          actorId: USER_ID,
+          actorRole: UserRole.ADMIN,
+          versionId: 'version-reviewed-edit',
+        }),
+      ]);
+      const [, eventTransaction] = repo.insertReviewEvent.mock.calls[0] as [
+        unknown,
+        unknown,
+      ];
+      const [, versionTransaction] = repo.saveVersion.mock.calls[0] as [
+        unknown,
+        unknown,
+      ];
+      expect(eventTransaction).toBe(versionTransaction);
+    });
+
+    it('acumula cada devolução com o texto completo, sem sobrescrever a anterior', async () => {
+      const lesson = makeLesson(
+        LessonStatus.IN_REVIEW,
+        LessonStageStatus.IN_REVIEW,
+      );
+      repo.findLessonById.mockResolvedValue(lesson);
+      const longNote = `Primeira rodada: ${'trocar a ilustração. '.repeat(40)}`;
+
+      await service.requestChanges(
+        LESSON_ID,
+        LessonStageType.LESSON,
+        longNote,
+        USER_ID,
+        1,
+      );
+      stageOf(lesson, LessonStageType.LESSON).status =
+        LessonStageStatus.IN_REVIEW;
+      lesson.status = LessonStatus.IN_REVIEW;
+      users.findOne.mockResolvedValue({ id: 'admin-2', name: 'Bia Revisora' });
+      await service.requestChanges(
+        LESSON_ID,
+        LessonStageType.LESSON,
+        'Segunda rodada: falta o versículo',
+        'admin-2',
+        1,
+      );
+
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.REQUEST_CHANGES,
+          stageType: LessonStageType.LESSON,
+          fromStageStatus: LessonStageStatus.IN_REVIEW,
+          toStageStatus: LessonStageStatus.CHANGES_REQUESTED,
+          fromLessonStatus: LessonStatus.IN_REVIEW,
+          toLessonStatus: LessonStatus.CHANGES_REQUESTED,
+          note: longNote.trim(),
+          versionId: 'version-LESSON',
+          actorId: USER_ID,
+          actorName: 'Ana Revisora',
+        }),
+        expect.objectContaining({
+          action: LessonWorkflowAction.REQUEST_CHANGES,
+          note: 'Segunda rodada: falta o versículo',
+          actorId: 'admin-2',
+          actorName: 'Bia Revisora',
+        }),
+      ]);
+      expect(repo.saveComment).toHaveBeenLastCalledWith(
+        expect.objectContaining({ authorName: 'Bia Revisora' }),
+        expect.anything(),
+      );
+    });
+
+    it('registra a reabertura como ação própria, com a nota', async () => {
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(
+          LessonStatus.READY_FOR_PUBLICATION,
+          LessonStageStatus.APPROVED,
+        ),
+      );
+      await service.reopenStage(
+        LESSON_ID,
+        LessonStageType.MANUAL_WORK,
+        'Recorte cortado',
+        USER_ID,
+        1,
+      );
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.REOPEN_STAGE,
+          fromStageStatus: LessonStageStatus.APPROVED,
+          toStageStatus: LessonStageStatus.CHANGES_REQUESTED,
+          fromLessonStatus: LessonStatus.READY_FOR_PUBLICATION,
+          note: 'Recorte cortado',
+        }),
+      ]);
+    });
+
+    it('registra a aprovação com a versão aprovada', async () => {
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_REVIEW, LessonStageStatus.IN_REVIEW),
+      );
+      spyOnRender();
+      await service.approveStage(LESSON_ID, LessonStageType.LESSON, USER_ID, 1);
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.APPROVE_STAGE,
+          stageType: LessonStageType.LESSON,
+          fromStageStatus: LessonStageStatus.IN_REVIEW,
+          toStageStatus: LessonStageStatus.APPROVED,
+          versionId: 'version-LESSON',
+          actorName: 'Ana Revisora',
+        }),
+      ]);
+    });
+
+    it('não registra nada quando a transição é recusada', async () => {
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.DRAFT),
+      );
+      await expect(
+        service.requestChanges(
+          LESSON_ID,
+          LessonStageType.LESSON,
+          'nota',
+          USER_ID,
+          1,
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.LESSON_INVALID_STATE });
+      await expect(
+        service.submitPackageReview(LESSON_ID, USER_ID),
+      ).rejects.toMatchObject({ code: ErrorCode.LESSON_INVALID_STATE });
+      expect(repo.insertReviewEvent).not.toHaveBeenCalled();
+    });
+
+    it('registra o ajuste concluído só depois que o pacote entrou em revisão', async () => {
+      const lesson = makeLesson(
+        LessonStatus.CHANGES_REQUESTED,
+        LessonStageStatus.APPROVED,
+        { [LessonStageType.LESSON]: LessonStageStatus.CHANGES_REQUESTED },
+      );
+      repo.findLessonById.mockResolvedValue(lesson);
+      await service.completeProductionStage(
+        LESSON_ID,
+        LessonStageType.LESSON,
+        1,
+        { actorId: USER_ID },
+      );
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.COMPLETE_STAGE,
+          fromStageStatus: LessonStageStatus.CHANGES_REQUESTED,
+          toStageStatus: LessonStageStatus.PRODUCER_APPROVED,
+          fromLessonStatus: LessonStatus.CHANGES_REQUESTED,
+        }),
+      ]);
+
+      // The returned item was edited (DRAFT) before concluding: still an answer.
+      repo.insertReviewEvent.mockClear();
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.IN_REVIEW, {
+          [LessonStageType.LESSON]: LessonStageStatus.DRAFT,
+        }),
+      );
+      await service.completeProductionStage(
+        LESSON_ID,
+        LessonStageType.LESSON,
+        1,
+        { actorId: USER_ID },
+      );
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.COMPLETE_STAGE,
+          fromStageStatus: LessonStageStatus.DRAFT,
+        }),
+      ]);
+
+      // Every item edited back to production: the history says it was reviewed.
+      repo.insertReviewEvent.mockClear();
+      repo.hasReviewEvents.mockResolvedValue(true);
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.DRAFT),
+      );
+      await service.completeProductionStage(
+        LESSON_ID,
+        LessonStageType.LESSON,
+        1,
+        { actorId: USER_ID },
+      );
+      expect(repo.insertReviewEvent).toHaveBeenCalledTimes(1);
+
+      // First production, never submitted: not review history.
+      repo.insertReviewEvent.mockClear();
+      repo.hasReviewEvents.mockResolvedValue(false);
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.DRAFT),
+      );
+      await service.completeProductionStage(
+        LESSON_ID,
+        LessonStageType.LESSON,
+        1,
+        { actorId: USER_ID },
+      );
+      expect(repo.insertReviewEvent).not.toHaveBeenCalled();
+    });
+
+    it('registra a resolução de um comentário uma única vez, com o texto dele', async () => {
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(LessonStatus.IN_PROGRESS, LessonStageStatus.DRAFT),
+      );
+      repo.findComment.mockResolvedValue({
+        id: 'comment-1',
+        sectionKey: LessonStageType.VERSE_VISUALS,
+        commentText: 'Versículo errado',
+        isResolved: false,
+      });
+      await service.resolveComment(LESSON_ID, 'comment-1', USER_ID);
+      repo.findComment.mockResolvedValue({
+        id: 'comment-1',
+        sectionKey: LessonStageType.VERSE_VISUALS,
+        commentText: 'Versículo errado',
+        isResolved: true,
+      });
+      await service.resolveComment(LESSON_ID, 'comment-1', USER_ID);
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.RESOLVE_COMMENT,
+          stageType: LessonStageType.VERSE_VISUALS,
+          note: 'Versículo errado',
+        }),
+      ]);
+    });
+
+    it('arquivar e restaurar entram no histórico', async () => {
+      const lesson = makeLesson(
+        LessonStatus.PUBLISHED,
+        LessonStageStatus.APPROVED,
+      );
+      repo.findLessonById.mockResolvedValue(lesson);
+      await service.archive(LESSON_ID, USER_ID);
+      await service.unarchive(LESSON_ID, USER_ID);
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.ARCHIVE,
+          fromLessonStatus: LessonStatus.PUBLISHED,
+          toLessonStatus: LessonStatus.ARCHIVED,
+        }),
+        expect.objectContaining({
+          action: LessonWorkflowAction.UNARCHIVE,
+          fromLessonStatus: LessonStatus.ARCHIVED,
+          toLessonStatus: LessonStatus.PUBLISHED,
+        }),
+      ]);
+    });
+
+    it('guarda o evento sem nome quando o usuário não pode ser lido', async () => {
+      users.findOne.mockRejectedValue(new Error('fora do ar'));
+      repo.findLessonById.mockResolvedValue(
+        makeLesson(
+          LessonStatus.PACKAGE_READY,
+          LessonStageStatus.PRODUCER_APPROVED,
+        ),
+      );
+      await service.submitPackageReview(LESSON_ID, USER_ID);
+      expect(events()).toEqual([
+        expect.objectContaining({ actorId: USER_ID, actorName: null }),
+      ]);
     });
   });
 

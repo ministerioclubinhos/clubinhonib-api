@@ -91,7 +91,11 @@ describe('WeekMaterialsPageUpdateService', () => {
     findOnePage: jest.fn(),
     findMediaOfPage: jest.fn(),
   };
-  const s3 = { upload: jest.fn(), delete: jest.fn() };
+  const s3 = {
+    upload: jest.fn(),
+    delete: jest.fn(),
+    localObjectUrl: jest.fn(),
+  };
   const rotaMockBase = {
     findRouteByEntityId: jest.fn(),
     upsertRouteWithAvailablePath: jest.fn(),

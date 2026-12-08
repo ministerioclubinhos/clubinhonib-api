@@ -98,6 +98,9 @@ loop cada etapa
   Administrador -> Frontend: edita e salva
   Frontend -> API: PATCH /stages/content (lockVersion)
   API -> MySQL: reconcilia AST sobre o dado do servidor -> nova versão;\nposteriores STALE só fora de um ciclo de revisão
+  opt pacote já submetido para revisão
+    API -> MySQL: na mesma transação, registra edição, versão, status e autor
+  end
   Administrador -> Frontend: conclui
   Frontend -> API: POST /stages/complete-production (lockVersion, acknowledgeStale?)
   API -> MySQL: prontidão + etapa anterior concluída -> PRODUCER_APPROVED
@@ -155,7 +158,7 @@ else READY_FOR_PUBLICATION, ou PUBLISHED com material apagado (republicar)
   else publicação
     API -> API: um PDF por etapa aprovada (cache da aprovação);\nfalha -> LESSON_9314 com o nome do item
     API -> MySQL: confere posse da lease
-    API -> Week: cria página (título, descrição, documentos, sourceLessonId,\nbase do path = "Semana N" no semanal,\nimagem da rota = capa da lição; sem capa, o card padrão)
+    API -> Week: cria página (título, descrição, documentos, sourceLessonId,\nbase do path = "Semana N" no semanal,\nimagem = capa da lição, inclusive a do LocalStack;\nsem capa, o card padrão do ambiente)
     Week -> Week: path livre: base, base_1, base_2 (colisão na gravação -> próximo sufixo)
     Week --> API: weekMaterialId (aviso por e-mail: semana ou especial)
     API -> MySQL: PUBLISHED + vínculo (a página criada é a fonte da verdade)

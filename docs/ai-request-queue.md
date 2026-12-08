@@ -58,7 +58,7 @@ formato do provedor (`fake-ai-response.utils.ts`).
   literal da lição em `visual-01…` e as pranchas `kit-01…` com as categorias
   obrigatórias — regras que o JSON Schema não expressa. O teste unitário passa o
   kit pelo validador real. Assim os 8 itens são gerados, concluídos e aprovados.
-- Imagens: PNG 1×1. Listas de modelos: `fake-text-model` e `fake-image-model`.
+- Imagens: PNG 48×48, com dimensões suficientes para exercitar o recorte 3:2 da capa. Listas de modelos: `fake-text-model` e `fake-image-model`.
 - Respostas trazem o cabeçalho `x-ai-provider-mode: fake`.
 - `GET /health` informa `aiProviderMode` (`live` ou `fake`).
 - Em `NODE_ENV=production` o valor é ignorado (sempre `live`).
