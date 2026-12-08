@@ -1,4 +1,5 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import { UserRole } from 'src/core/auth/auth.types';
 import { BaseEntity } from 'src/shared/share-entity/base.entity';
 import { LessonWorkflowAction } from '../enums/lesson-failure-code.enum';
 import {
@@ -94,4 +95,7 @@ export class LessonReviewEventEntity extends BaseEntity {
   /** Name of the actor when the event happened (null for the system). */
   @Column({ name: 'actor_name', type: 'varchar', length: 255, nullable: true })
   actorName: string | null;
+
+  @Column({ name: 'actor_role', type: 'enum', enum: UserRole, nullable: true })
+  actorRole: UserRole | null;
 }

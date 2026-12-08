@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
+import { UserRole } from 'src/core/auth/auth.types';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { GetUsersService } from 'src/core/user/services/get-user.service';
@@ -70,6 +71,8 @@ export class LessonStudioSupportService {
         weekMaterialId: input.weekMaterialId ?? null,
         actorId: input.actorId ?? null,
         actorName: await this.actorName(input.actorId),
+        // Human review actions only enter through the admin-guarded Studio.
+        actorRole: input.actorId ? UserRole.ADMIN : null,
       },
       manager,
     );

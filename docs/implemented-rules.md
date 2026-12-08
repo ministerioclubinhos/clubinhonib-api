@@ -670,6 +670,9 @@ estão resumidas na seção "Histórico" daquele documento.
   idêntico não cria versão nem invalida nada.
 - Em um ciclo de revisão (alguma etapa em revisão, aprovada ou devolvida),
   corrigir um item não invalida nenhum outro.
+- Depois da primeira submissão, salvar uma nova versão ou concluir um ajuste
+  acrescenta um evento ao histórico na mesma transação. Cada evento guarda o
+  papel do ator no Estúdio, a data e os estados anterior e novo da operação.
 - Item aprovado é blindado: não é salvo, regenerado nem invalidado; só o
   revisor o reabre. Item em revisão só é regenerado depois de devolvido.
 

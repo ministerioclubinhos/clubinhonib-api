@@ -1,3 +1,4 @@
+import { UserRole } from 'src/core/auth/auth.types';
 import { LessonEntity } from '../entities/lesson.entity';
 import { LessonWorkflowAction } from '../enums/lesson-failure-code.enum';
 import {
@@ -34,14 +35,18 @@ function lessonWithHistory(): LessonEntity {
         id: 'event-2',
         action: LessonWorkflowAction.REQUEST_CHANGES,
         note: 'Segunda',
+        actorId: 'admin-2',
         actorName: 'Bia Revisora',
+        actorRole: UserRole.ADMIN,
         createdAt: new Date('2026-12-01T10:00:00Z'),
       },
       {
         id: 'event-1',
         action: LessonWorkflowAction.SUBMIT_PACKAGE,
         note: null,
+        actorId: 'admin-1',
         actorName: 'Ana Revisora',
+        actorRole: null,
         createdAt: new Date('2026-12-01T09:00:00Z'),
       },
     ],
@@ -61,7 +66,9 @@ describe('toLessonResponse: histórico de revisão', () => {
       action: LessonWorkflowAction.REQUEST_CHANGES,
       note: 'Segunda',
       actorName: 'Bia Revisora',
+      actorRole: UserRole.ADMIN,
     });
+    expect(response.reviewHistory[0].actorRole).toBe(UserRole.ADMIN);
     expect(response.comments[0].authorName).toBe('Bia Revisora');
   });
 

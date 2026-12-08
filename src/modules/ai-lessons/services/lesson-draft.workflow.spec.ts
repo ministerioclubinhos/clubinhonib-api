@@ -5,6 +5,7 @@ import type { RegenerateStageImagesRequestDto } from '../dto/generate-stage-requ
 import { LessonGenerationPhase } from '../enums/lesson-generation-phase.enum';
 import type { LessonGenerationProgress } from '../types/lesson-generation-progress.types';
 import { ConfigService } from '@nestjs/config';
+import { UserRole } from 'src/core/auth/auth.types';
 import { WeekMaterialsPageCreateService } from 'src/modules/pages/week-material-page/services/create-week-material.service';
 import { WeekMaterialsPageGetService } from 'src/modules/pages/week-material-page/services/get-week-material.service';
 import { AppConflictException, ErrorCode } from 'src/shared/exceptions';
@@ -1789,14 +1790,16 @@ describe('LessonDraftService studio workflow', () => {
 
       await change();
 
-      const saved = repo.saveVersion.mock.calls[0][0] as {
-        structuredDataJson: {
-          story: string;
-          memoryVerse: Record<string, string>;
-        };
-        tiptapAstJson: { content: Array<Record<string, unknown>> };
-        changeSummary: string;
-      };
+      const [saved] = repo.saveVersion.mock.calls[0] as [
+        {
+          structuredDataJson: {
+            story: string;
+            memoryVerse: Record<string, string>;
+          };
+          tiptapAstJson: { content: Array<Record<string, unknown>> };
+          changeSummary: string;
+        },
+      ];
       expect(saved.structuredDataJson.story).toBe('Davi e a funda.');
       expect(saved.structuredDataJson.memoryVerse).toEqual({
         text: 'O Senhor é o meu pastor; nada me faltará.',
@@ -1861,9 +1864,9 @@ describe('LessonDraftService studio workflow', () => {
       withVerse(LessonStatus.IN_PROGRESS, LessonStageStatus.PRODUCER_APPROVED);
 
       await expect(change({ acknowledgeImpact: false })).rejects.toMatchObject({
-        response: expect.objectContaining({
+        response: {
           code: ErrorCode.LESSON_VERSE_CHANGE_NOT_ACKNOWLEDGED,
-        }),
+        },
       });
       expect(repo.saveVersion).not.toHaveBeenCalled();
     });
@@ -1910,9 +1913,9 @@ describe('LessonDraftService studio workflow', () => {
 
       withVerse(LessonStatus.IN_PROGRESS, LessonStageStatus.PRODUCER_APPROVED);
       await expect(change({ lockVersion: 9 })).rejects.toMatchObject({
-        response: expect.objectContaining({
+        response: {
           code: ErrorCode.LESSON_STAGE_LOCK_CONFLICT,
-        }),
+        },
       });
       expect(repo.saveVersion).not.toHaveBeenCalled();
     });
@@ -1929,9 +1932,9 @@ describe('LessonDraftService studio workflow', () => {
 
       await change();
 
-      const saved = repo.saveVersion.mock.calls[0][0] as {
-        tiptapAstJson: unknown;
-      };
+      const [saved] = repo.saveVersion.mock.calls[0] as [
+        { tiptapAstJson: unknown },
+      ];
       expect(JSON.stringify(saved.tiptapAstJson)).toContain(
         'O Senhor é o meu pastor',
       );
@@ -2176,6 +2179,7 @@ describe('LessonDraftService studio workflow', () => {
           toLessonStatus: LessonStatus.IN_REVIEW,
           actorId: USER_ID,
           actorName: 'Ana Revisora',
+          actorRole: UserRole.ADMIN,
         }),
       ]);
       // Written in the transition's own transaction.
@@ -2183,6 +2187,60 @@ describe('LessonDraftService studio workflow', () => {
         expect.anything(),
         expect.anything(),
       );
+    });
+
+    it('registra a versão editada de um item devolvido na mesma transação', async () => {
+      const lesson = makeLesson(
+        LessonStatus.CHANGES_REQUESTED,
+        LessonStageStatus.IN_REVIEW,
+        { [LessonStageType.LESSON]: LessonStageStatus.CHANGES_REQUESTED },
+      );
+      stageOf(lesson, LessonStageType.LESSON).versions[0].tiptapAstJson = {
+        type: 'doc',
+        content: [{ type: 'paragraph' }],
+      };
+      repo.findLessonById.mockResolvedValue(lesson);
+      repo.saveVersion.mockResolvedValue({ id: 'version-reviewed-edit' });
+
+      await service.saveContent(
+        LESSON_ID,
+        {
+          stage: LessonStageType.LESSON,
+          lockVersion: 1,
+          tiptapAstJson: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ type: 'text', text: 'Texto revisado' }],
+              },
+            ],
+          },
+        },
+        USER_ID,
+      );
+
+      expect(events()).toEqual([
+        expect.objectContaining({
+          action: LessonWorkflowAction.SAVE_CONTENT,
+          stageType: LessonStageType.LESSON,
+          fromStageStatus: LessonStageStatus.CHANGES_REQUESTED,
+          toStageStatus: LessonStageStatus.DRAFT,
+          fromLessonStatus: LessonStatus.CHANGES_REQUESTED,
+          actorId: USER_ID,
+          actorRole: UserRole.ADMIN,
+          versionId: 'version-reviewed-edit',
+        }),
+      ]);
+      const [, eventTransaction] = repo.insertReviewEvent.mock.calls[0] as [
+        unknown,
+        unknown,
+      ];
+      const [, versionTransaction] = repo.saveVersion.mock.calls[0] as [
+        unknown,
+        unknown,
+      ];
+      expect(eventTransaction).toBe(versionTransaction);
     });
 
     it('acumula cada devolução com o texto completo, sem sobrescrever a anterior', async () => {

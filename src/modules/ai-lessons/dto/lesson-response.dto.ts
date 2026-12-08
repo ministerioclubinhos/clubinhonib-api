@@ -1,3 +1,4 @@
+import { UserRole } from 'src/core/auth/auth.types';
 import { LessonEntity } from '../entities/lesson.entity';
 import { LessonStageEntity } from '../entities/lesson-stage.entity';
 import { LessonVersionEntity } from '../entities/lesson-version.entity';
@@ -89,6 +90,7 @@ export class LessonReviewEventResponseDto {
   weekMaterialId: string | null;
   actorId: string | null;
   actorName: string | null;
+  actorRole: UserRole | null;
   createdAt: Date;
 }
 
@@ -243,6 +245,7 @@ export const toLessonResponse = (
         weekMaterialId: event.weekMaterialId,
         actorId: event.actorId,
         actorName: event.actorName,
+        actorRole: event.actorRole ?? (event.actorId ? UserRole.ADMIN : null),
         createdAt: event.createdAt,
       })),
     generation: generation ? toGenerationProgressResponse(generation) : null,

@@ -112,7 +112,7 @@ entity lesson_review_events {
   --
   lesson_id : varchar(36) <<FK>>
   action : enum (SUBMIT_PACKAGE, APPROVE_STAGE,
-    REQUEST_CHANGES, REOPEN_STAGE, COMPLETE_STAGE,
+    REQUEST_CHANGES, REOPEN_STAGE, SAVE_CONTENT, COMPLETE_STAGE,
     RESOLVE_COMMENT, PUBLISH, ARCHIVE, UNARCHIVE)
   stage_type : enum nullable
   from_lesson_status : enum nullable
@@ -124,6 +124,7 @@ entity lesson_review_events {
   week_material_id : varchar(36) nullable
   actor_id : varchar(36) nullable
   actor_name : varchar(255) nullable
+  actor_role : enum nullable
   createdAt : datetime
   updatedAt : datetime
   --

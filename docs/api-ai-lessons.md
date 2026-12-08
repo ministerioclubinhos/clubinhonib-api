@@ -66,7 +66,7 @@ Provedores, prefixo `/api/v1/lessons/providers`:
 ### 2.1 Campos da resposta
 
 - Lição: `id`, `theme`, `biblicalReference`, `weekNumber`, `category`, `specialContext`, `editorialPurpose`, `status`, `weekMaterialId`, `publicationState` (`IDLE`, `PUBLISHING`, `FAILED`, `PUBLISHED`), `publicationFailureMessage`, `createdAt`, `updatedAt`, `stages[]`, `comments[]`, `reviewHistory[]`, `generation`.
-- `reviewHistory` (2026-12-07): eventos do histórico de revisão em ordem cronológica (mais antigo primeiro) — `id`, `action`, `stageType`, `fromLessonStatus`, `toLessonStatus`, `fromStageStatus`, `toStageStatus`, `note` (texto integral da nota), `versionId`, `weekMaterialId`, `actorId`, `actorName`, `createdAt`. Vem em `GET /:id` e nas respostas das mutações; vazio na listagem. Ver [3.4](#34-histórico-de-revisão).
+- `reviewHistory` (2026-12-07): eventos do histórico de revisão em ordem cronológica (mais antigo primeiro) — `id`, `action`, `stageType`, `fromLessonStatus`, `toLessonStatus`, `fromStageStatus`, `toStageStatus`, `note` (texto integral da nota), `versionId`, `weekMaterialId`, `actorId`, `actorName`, `actorRole`, `createdAt`. Vem em `GET /:id` e nas respostas das mutações; vazio na listagem. Ver [3.4](#34-histórico-de-revisão).
 - `generation` (2026-11-12): `{ stage, phase, totalImages, completedImages, percent, startedAt, updatedAt }` da etapa em geração, ou `null`. Vem preenchido em `GET /:id`, `GET /:id/events` e `POST /:id/stages/generate`; nas demais rotas é sempre `null`.
 - Etapa: `id`, `type`, `status`, `currentVersionId`, `lockVersion`, `failureCode`, `failureMessage`, `versions[]`.
 - Versão: `id`, `versionNumber`, `tiptapAstJson`, `structuredDataJson`, `changeSummary`, `createdAt`.
@@ -130,6 +130,7 @@ Tabela `lesson_review_events` (2026-12-07), só de inserção: nenhuma rodada so
 | `SUBMIT_PACKAGE` | Pacote submetido para a revisão final | — |
 | `REQUEST_CHANGES` | Item devolvido durante a revisão | texto integral |
 | `REOPEN_STAGE` | Item aprovado reaberto num pacote pronto | texto integral |
+| `SAVE_CONTENT` | Nova versão salva depois que o pacote entrou em revisão | — |
 | `COMPLETE_STAGE` | Item concluído depois que o pacote já entrou em revisão (resposta do produtor, com ou sem edição antes) | — |
 | `APPROVE_STAGE` | Item aprovado (com a versão aprovada) | — |
 | `RESOLVE_COMMENT` | Observação marcada como resolvida (uma vez) | texto da observação |
@@ -137,6 +138,8 @@ Tabela `lesson_review_events` (2026-12-07), só de inserção: nenhuma rodada so
 | `ARCHIVE` / `UNARCHIVE` | Arquivamento e restauração | — |
 
 Cada evento guarda o status anterior e o novo da lição e/ou do item, o ator (`actor_id`) e o nome dele no momento (`actor_name`, lido pelo `GetUsersService`; `null` para o sistema ou quando o usuário não pode ser lido — o evento nunca se perde por falta do nome). A conclusão de itens na produção inicial (pacote nunca submetido) não gera evento. A exclusão da lição apaga o histórico em cascata.
+
+O papel é guardado em `actor_role`. A API usa `admin` para eventos legados com ator, conforme o guard do Estúdio, e `null` para eventos do sistema.
 
 ## 4. Geração
 
