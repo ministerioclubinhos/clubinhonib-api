@@ -85,9 +85,14 @@ export class ClubsRepository {
   }
 
   private applyRoleFilter(qb: SelectQueryBuilder<ClubEntity>, ctx?: RoleCtx) {
-    const role = normalizeRole(ctx?.role);
-    const userId = ctx?.userId;
-    if (!role || role === UserRole.ADMIN || !userId) return;
+    if (!ctx) return;
+    const role = normalizeRole(ctx.role);
+    if (role === UserRole.ADMIN) return;
+    const userId = ctx.userId;
+    if (!role || !userId) {
+      qb.andWhere('1 = 0');
+      return;
+    }
 
     if (role === UserRole.COORDINATOR) {
       qb.andWhere('coord_user.id = :uid', { uid: userId }).distinct(true);
@@ -346,6 +351,9 @@ export class ClubsRepository {
           'Clubinho não encontrado',
         );
 
+      const numberChanged =
+        dto.number !== undefined && dto.number !== club.number;
+
       if (dto.number !== undefined) club.number = dto.number;
       if (dto.weekday !== undefined) club.weekday = dto.weekday;
 
@@ -386,8 +394,8 @@ export class ClubsRepository {
       }
 
       // A edição também pode esbarrar no número já usado; sem isto, trocar o
-      // número por um existente devolvia erro interno em vez de conflito.
-      await this.saveClubOrFailOnDuplicateNumber(clubRepo, club);
+      // número por um existente criava duplicata silenciosa ou erro interno.
+      await this.saveClubOrFailOnDuplicateNumber(clubRepo, club, numberChanged);
 
       if (dto.teacherProfileIds !== undefined) {
         await this.syncTeachersForClubTx(
@@ -402,13 +410,39 @@ export class ClubsRepository {
   }
 
   /**
-   * Grava o clubinho traduzindo a violação de unicidade do número em conflito.
-   * O banco garante a regra; aqui ela vira uma resposta que o cliente entende.
+   * Grava o clubinho recusando número já ocupado por outro registro.
+   *
+   * A tabela histórica não tem índice único em `number` (há registros legados
+   * anteriores à regra), então depender apenas de `ER_DUP_ENTRY` deixava a
+   * criação e a edição gravarem números duplicados com `200`/`201`. Conferimos
+   * dentro da mesma transação antes de gravar — na criação sempre, e na edição
+   * quando o número foi alterado — mantendo a tradução de `ER_DUP_ENTRY` como
+   * defesa adicional.
    */
   private async saveClubOrFailOnDuplicateNumber(
     repo: Repository<ClubEntity>,
     club: ClubEntity,
+    mustCheckDuplicate = true,
   ): Promise<void> {
+    if (mustCheckDuplicate) {
+      const qb = repo
+        .createQueryBuilder('c')
+        .select('c.id')
+        .where('c.number = :number', { number: club.number });
+
+      if (club.id) {
+        qb.andWhere('c.id != :id', { id: club.id });
+      }
+
+      const existing = await qb.getOne();
+      if (existing) {
+        throw new AppConflictException(
+          ErrorCode.CLUB_NUMBER_IN_USE,
+          'Já existe um Clubinho com esse número',
+        );
+      }
+    }
+
     try {
       await repo.save(club);
     } catch (error: unknown) {
@@ -528,10 +562,11 @@ export class ClubsRepository {
   }
 
   async userHasAccessToClub(clubId: string, ctx?: RoleCtx): Promise<boolean> {
-    const role = normalizeRole(ctx?.role);
-    const userId = ctx?.userId;
-    if (!role || role === UserRole.ADMIN) return true;
-    if (!userId) return false;
+    if (!ctx) return true;
+    const role = normalizeRole(ctx.role);
+    if (role === UserRole.ADMIN) return true;
+    const userId = ctx.userId;
+    if (!role || !userId) return false;
 
     if (role !== UserRole.COORDINATOR) return false;
 
