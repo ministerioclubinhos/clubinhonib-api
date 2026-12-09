@@ -198,10 +198,9 @@ export class ProfilesListingRepository {
       ` THEN u.id END) AS incomplete` +
       `${scope.from}${scope.where}`;
 
-    const rows = await this.dataSource.query<Array<Record<string, string | number>>>(
-      sql,
-      scopeParams,
-    );
+    const rows = await this.dataSource.query<
+      Array<Record<string, string | number>>
+    >(sql, scopeParams);
     const row = rows[0] ?? {};
 
     return {

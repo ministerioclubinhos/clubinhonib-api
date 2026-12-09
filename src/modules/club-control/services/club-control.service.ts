@@ -34,7 +34,11 @@ import { ClubCheckResultDto } from '../dto/club-check-result.dto';
 import { ClubWeekStatus } from '../constants';
 import { ClubWeekPendency } from '../types';
 import { AnnounceClubExceptionService } from './announce-club-exception.service';
-import { filterWeekClubs, isPendingStatus, type WeekClubsFilters } from '../utils';
+import {
+  filterWeekClubs,
+  isPendingStatus,
+  type WeekClubsFilters,
+} from '../utils';
 import { ChildNotAttendingDto } from '../dto/club-control-contracts.dto';
 
 @Injectable()

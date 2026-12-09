@@ -114,6 +114,8 @@ describe('completar cadastro exige o comprovante do Google', () => {
   });
 
   it('o comprovante não vale como token de acesso', () => {
-    expect(() => jwt.verify(sign(pending.id))).toThrow();
+    expect(() =>
+      jwt.verify<Record<string, unknown>>(sign(pending.id)),
+    ).toThrow();
   });
 });

@@ -1,8 +1,19 @@
-import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 import { UserRole } from 'src/core/auth/auth.types';
-import { toOptionalInteger, toOptionalText } from 'src/shared/dto/query-transforms';
+import {
+  toOptionalInteger,
+  toOptionalText,
+} from 'src/shared/dto/query-transforms';
 
 import {
   PROFILE_FILTERABLE_GENDERS,

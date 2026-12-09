@@ -95,7 +95,7 @@ not an access-control mechanism.
 ## Clubinho Play: vídeos enviados por usuários (aprovação)
 
 Flag própria `play_submissions` (além de `clubinho_play`): desligada, ninguém envia
-(403 `FEATURE_DISABLED`); a fila de aprovação do admin continua funcionando.
+(403 com código `PERM_3003`, definido como `FEATURE_DISABLED`); a fila de aprovação do admin continua funcionando.
 
 Qualquer perfil logado (`teacher`, `coordinator`, `admin`) pode enviar. **Todo envio,
 inclusive o do admin, fica `pending`** até um administrador decidir.

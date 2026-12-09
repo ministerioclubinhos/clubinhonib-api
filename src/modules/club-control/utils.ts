@@ -64,7 +64,12 @@ export interface WeekClubsFilters {
 }
 
 /** Status que não contam como problema: o que está em dia, no prazo ou justificado. */
-const STATUSES_WITHOUT_PROBLEM = ['ok', 'pending', 'exception', 'out_of_period'];
+const STATUSES_WITHOUT_PROBLEM = [
+  'ok',
+  'pending',
+  'exception',
+  'out_of_period',
+];
 
 /**
  * Aplica os filtros da tela à lista de clubinhos, antes de paginar — assim o

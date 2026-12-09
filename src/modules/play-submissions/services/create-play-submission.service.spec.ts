@@ -29,18 +29,19 @@ describe('CreatePlaySubmissionService', () => {
     jest.clearAllMocks();
     access.assertSubmissionsEnabled.mockResolvedValue(undefined);
     repo.countPendingOf.mockResolvedValue(0);
-    repo.create.mockImplementation(async (values: object) => ({
-      id: 's1',
-      createdAt: new Date(),
-      reviewedAt: null,
-      status: 'pending',
-      rejectionReason: null,
-      mediaItemId: null,
-      ...values,
-    }));
-    s3.upload.mockImplementation(
-      async (file: { originalname?: string }) =>
-        `https://s3/${file.originalname ?? 'thumb.jpg'}`,
+    repo.create.mockImplementation((values: object) =>
+      Promise.resolve({
+        id: 's1',
+        createdAt: new Date(),
+        reviewedAt: null,
+        status: 'pending',
+        rejectionReason: null,
+        mediaItemId: null,
+        ...values,
+      }),
+    );
+    s3.upload.mockImplementation((file: { originalname?: string }) =>
+      Promise.resolve(`https://s3/${file.originalname ?? 'thumb.jpg'}`),
     );
     s3.delete.mockResolvedValue(undefined);
     const moduleRef = await Test.createTestingModule({

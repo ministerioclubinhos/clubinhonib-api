@@ -194,10 +194,7 @@ export class ChildrenRepository {
         .offset((page - 1) * limit)
         .limit(limit);
 
-      const [items, total] = await Promise.all([
-        qb.getMany(),
-        qb.getCount(),
-      ]);
+      const [items, total] = await Promise.all([qb.getMany(), qb.getCount()]);
       return { items, total, page, limit, orderBy, order };
     }
 

@@ -13,7 +13,6 @@ import {
   UploadType,
 } from 'src/shared/media/media-item/media-item.entity';
 import { SyncPlayEntriesService } from 'src/modules/play/services/sync-play-entries.service';
-import { GetPlayVideosService } from 'src/modules/play/services/get-play-videos.service';
 import { PlayScope } from 'src/modules/play/enums/play-scope.enum';
 import { VideosPageRepository } from '../repositories/video-page.repository';
 import { VideosPage } from '../entities/video-page.entity';

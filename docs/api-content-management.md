@@ -631,6 +631,13 @@ antigos.
 
 **Base URL**: `/routes`
 
+Com o endpoint S3 local configurado, as capas padrão do Criador são
+servidas pelo LocalStack em `local/cards/`. O preparo da stack abastece
+os objetos `card_materiais.png`, `card_meditacao.jpg`, `card_imagens.jpg`,
+`card_videos.png` e `card_ideias.png`. A leitura também resolve as capas
+padrão de rotas antigas sem regravar os registros. Os endereços externos
+personalizados que não são capas padrão mantêm seu valor.
+
 Manages dynamic routing configuration for the frontend application.
 
 ### Endpoints

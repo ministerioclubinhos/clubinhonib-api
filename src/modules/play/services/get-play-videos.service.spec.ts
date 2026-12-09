@@ -118,14 +118,15 @@ describe('GetPlayVideosService', () => {
     repo.findCategoriesWithCount.mockResolvedValue([]);
     repo.findGalleries.mockResolvedValue([]);
     repo.findVideos.mockImplementation(
-      async (filters: { featured?: boolean; sort?: string }) => ({
-        rows: filters.featured
-          ? [row()]
-          : filters.sort === 'popular'
-            ? [row({ viewCount: 0 })]
-            : [],
-        total: 1,
-      }),
+      (filters: { featured?: boolean; sort?: string }) =>
+        Promise.resolve({
+          rows: filters.featured
+            ? [row()]
+            : filters.sort === 'popular'
+              ? [row({ viewCount: 0 })]
+              : [],
+          total: 1,
+        }),
     );
 
     const home = await service.findHome('u1');

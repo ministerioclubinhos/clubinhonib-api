@@ -230,6 +230,9 @@ describe('utils da página de ideias', () => {
         if (!(error instanceof AppValidationException))
           throw new Error('Expected validation error');
         expect(error.getStatus()).toBe(422);
+        const mediaErrorMessage: unknown = expect.stringContaining(
+          'Seção 2 · Material 1 · Tipo de material:',
+        );
         expect(error.getDetails()).toMatchObject({
           fieldErrors: [
             {
@@ -238,9 +241,7 @@ describe('utils da página de ideias', () => {
             },
             {
               field: 'sections.1.medias.0.mediaType',
-              message: expect.stringContaining(
-                'Seção 2 · Material 1 · Tipo de material:',
-              ),
+              message: mediaErrorMessage,
             },
           ],
         });

@@ -54,7 +54,7 @@ describe('ReviewPlaySubmissionService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     repo.findById.mockResolvedValue(pending());
-    repo.save.mockImplementation(async (value: object) => value);
+    repo.save.mockImplementation((value: object) => Promise.resolve(value));
     galleries.findEntityOrFail.mockResolvedValue({
       id: 'g1',
       playScope: PlayScope.SELECTED,

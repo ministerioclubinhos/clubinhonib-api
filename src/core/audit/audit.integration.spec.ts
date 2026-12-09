@@ -17,6 +17,7 @@ import {
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { Request } from 'express';
+import type { Server } from 'node:http';
 import * as request from 'supertest';
 
 import { ObservabilityModule } from 'src/core/observability/observability.module';
@@ -182,7 +183,7 @@ class TestAppModule {
 }
 
 describe('auditoria e observabilidade de ponta a ponta (sem serviços reais)', () => {
-  let app: INestApplication;
+  let app: INestApplication<Server>;
 
   const flush = async () => {
     await app.get(WriteAuditEventService).settle();
@@ -196,7 +197,9 @@ describe('auditoria e observabilidade de ponta a ponta (sem serviços reais)', (
       imports: [TestAppModule],
     }).compile();
 
-    app = moduleRef.createNestApplication({ bufferLogs: true });
+    app = moduleRef.createNestApplication<INestApplication<Server>>({
+      bufferLogs: true,
+    });
     app.useLogger(app.get(StructuredLoggerService));
     jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
     jest.spyOn(process.stderr, 'write').mockImplementation(() => true);

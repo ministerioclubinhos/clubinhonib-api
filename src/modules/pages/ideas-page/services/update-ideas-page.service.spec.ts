@@ -638,8 +638,9 @@ describe('IdeasPageUpdateService', () => {
         return result;
       },
     );
-    awsS3Service.delete.mockImplementation(async () => {
+    awsS3Service.delete.mockImplementation(() => {
       expect(committed).toBe(true);
+      return Promise.resolve();
     });
     await service.updateIdeasPage(
       'page-id',
