@@ -129,11 +129,10 @@ attribute of the teacher. The route used to refuse with
 `PROFILE_INVALID_OPERATION`, so the screen's "swap club" action could never
 succeed.
 
-For a coordinator, **both** clubs must be theirs: the target and the teacher's
-current one. Checking only the target would let a coordinator pull a teacher out
-of another coordinator's class in one request.
-
-`POST /clubs` and `PATCH /clubs/:id` behave identically — see
+For a coordinator, only the **destination** club must be under their
+coordination (`assertClubInScope`); the teacher's current club is not checked,
+matching `POST /clubs` and `PATCH /clubs/:id` so a coordinator can staff their
+own club with any active teacher — see
 [One rule, three doors](#5-one-rule-three-doors).
 
 ### `PATCH /teacher-profiles/:teacherId/unassign-club`
