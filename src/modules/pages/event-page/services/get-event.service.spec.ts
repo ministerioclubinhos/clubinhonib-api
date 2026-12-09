@@ -108,7 +108,9 @@ describe('GetEventService', () => {
   });
 
   it('oculta encontro privado de clubinho (public: false) em GET /events/:id sem sessão, mas libera autenticado', async () => {
-    eventRepo.findById.mockResolvedValue(buildClubMeeting('privado', '2026-03-07'));
+    eventRepo.findById.mockResolvedValue(
+      buildClubMeeting('privado', '2026-03-07'),
+    );
     clubControlService.getCalendarRules.mockResolvedValue({
       periods: [{ year: 2026, startDate: '2026-03-07', endDate: '2026-03-14' }],
       exceptions: [],

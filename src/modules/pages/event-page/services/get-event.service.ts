@@ -55,10 +55,7 @@ export class GetEventService {
     );
   }
 
-  async findOne(
-    id: string,
-    includePrivate = false,
-  ): Promise<EventResponseDto> {
+  async findOne(id: string, includePrivate = false): Promise<EventResponseDto> {
     const event = await this.findEntityOrFail(id);
     if (!event.public && !includePrivate) {
       throw new AppNotFoundException(
