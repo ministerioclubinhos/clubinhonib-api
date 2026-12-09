@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { calendarDayOf } from 'src/shared/calendar-day/calendar-day.util';
 import { AppValidationException, ErrorCode } from 'src/shared/exceptions';
 import { MEDITATION_END_WEEKDAY, MEDITATION_START_WEEKDAY } from './constants';
 import { MeditationPeriod } from './types';
@@ -27,10 +28,9 @@ export function formatDateOnly(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-/** Data de hoje, sem horário, no fuso local. */
-export function todayAsLocalDate(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+/** Dia civil do Clubinho, representado como uma data sem horário. */
+export function todayAsLocalDate(now = new Date()): Date {
+  return parseDateAsLocal(calendarDayOf(now));
 }
 
 /**

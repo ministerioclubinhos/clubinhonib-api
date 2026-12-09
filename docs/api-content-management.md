@@ -543,7 +543,7 @@ Meditação semanal, de segunda a sexta. Todas as rotas exigem sessão.
 | Rota | Quem acessa | O que faz |
 | --- | --- | --- |
 | `GET /` | autenticado | Lista paginada, com os dias e a mídia |
-| `GET /this-week` | autenticado | Meditação que cobre a data de hoje, ou `null` |
+| `GET /this-week` | autenticado | Meditação que cobre a data de hoje em `America/Sao_Paulo`, ou `null` |
 | `GET /:id` | autenticado | Detalhe da meditação |
 | `POST /` | admin | Cria (multipart, `meditationData` + `file`) |
 | `PATCH /:id` | admin | Atualiza (multipart) |

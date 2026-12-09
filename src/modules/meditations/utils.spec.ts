@@ -73,6 +73,14 @@ describe('meditation utils', () => {
       expect(today.getHours()).toBe(0);
       expect(today.getMinutes()).toBe(0);
     });
+
+    it('só muda o dia quando chega a meia-noite em São Paulo', () => {
+      const before = new Date('2026-12-10T02:59:59Z');
+      const after = new Date('2026-12-10T03:00:00Z');
+
+      expect(formatDateOnly(todayAsLocalDate(before))).toBe('2026-12-09');
+      expect(formatDateOnly(todayAsLocalDate(after))).toBe('2026-12-10');
+    });
   });
 
   describe('assertMeditationPeriod', () => {
