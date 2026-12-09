@@ -1,5 +1,9 @@
 import { MediaTargetType } from 'src/shared/media/media-target-type.enum';
 
+/** Imagem exibida no card da rota do documento. */
+export const DOCUMENT_ROUTE_IMAGE_URL =
+  'https://bucket-clubinho-galeria.s3.us-east-2.amazonaws.com/uploads/img_card.jpg';
+
 /** Tipo gravado nas mídias do documento. */
 export const DOCUMENT_MEDIA_TARGET_TYPE = MediaTargetType.Document;
 

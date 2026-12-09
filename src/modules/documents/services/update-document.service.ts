@@ -17,6 +17,7 @@ import { DocumentEntity } from '../entities/document.entity';
 import {
   DOCUMENT_MEDIA_TARGET_TYPE,
   DOCUMENT_MEDIA_TARGET_TYPES,
+  DOCUMENT_ROUTE_IMAGE_URL,
   DOCUMENT_ROUTE_PREFIX,
 } from '../constants';
 import { DocumentResponseDto } from '../dto/document-response.dto';
@@ -192,8 +193,7 @@ export class UpdateDocumentService {
       entityId: documentId,
       public: false,
       type: RouteType.PAGE,
-      image:
-        'https://bucket-clubinho-galeria.s3.us-east-2.amazonaws.com/uploads/img_card.jpg',
+      image: DOCUMENT_ROUTE_IMAGE_URL,
     };
 
     // `path` é único no banco: gerá-lo a partir do título sem checar a

@@ -19,3 +19,4 @@ install_cover local/cards/card_meditacao.jpg card_versiculos.jpg image/jpeg
 install_cover local/cards/card_imagens.jpg card_abertura_de_clubinho.jpg image/jpeg
 install_cover local/cards/card_ideias.png card_trabalho_manual.png image/png
 install_cover local/cards/card_videos.png card_video_aulas.png image/png
+install_cover local/cards/card_documentos.png card_area_restrita.png image/png

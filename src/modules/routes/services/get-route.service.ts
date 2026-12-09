@@ -1,12 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { GetMeditationService } from 'src/modules/meditations/services/get-meditation.service';
-import { WEEK_MATERIAL_ENTITY_TYPE } from 'src/modules/pages/week-material-page/constants';
-import { resolveLocalWeekMaterialRouteImage } from 'src/modules/pages/week-material-page/week-material-route-image.utils';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 
 import { RouteRepository } from '../route-page.repository';
 import { RouteEntity } from '../route-page.entity';
+import { resolveLocalRouteCover } from '../route-cover.utils';
 
 @Injectable()
 export class GetRouteService {
@@ -27,7 +26,7 @@ export class GetRouteService {
   async findAllRoutes(): Promise<RouteEntity[]> {
     const meditation = await this.getMeditationService.getThisWeekMeditation();
     const routes = (await this.routeRepo.findAllRoutes()).map((route) =>
-      this.withLocalMaterialCover(route),
+      this.withLocalCover(route),
     );
 
     if (!meditation) return routes;
@@ -57,12 +56,16 @@ export class GetRouteService {
 
   async findById(id: string): Promise<RouteEntity | null> {
     const route = await this.routeRepo.findById(id);
-    return route ? this.withLocalMaterialCover(route) : null;
+    return route ? this.withLocalCover(route) : null;
   }
 
-  private withLocalMaterialCover(route: RouteEntity): RouteEntity {
-    if (route.entityType !== String(WEEK_MATERIAL_ENTITY_TYPE)) return route;
-    const image = resolveLocalWeekMaterialRouteImage(this.s3, route.image);
+  /** Na stack local, troca a capa padrão de produção pela do LocalStack sem regravar a rota. */
+  private withLocalCover(route: RouteEntity): RouteEntity {
+    const image = resolveLocalRouteCover(
+      this.s3,
+      route.entityType,
+      route.image,
+    );
     return image && image !== route.image ? { ...route, image } : route;
   }
 

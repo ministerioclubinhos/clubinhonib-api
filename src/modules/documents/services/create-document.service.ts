@@ -15,6 +15,7 @@ import { S3UploadTracker } from 'src/shared/media/s3-upload-tracker';
 import { MediaType } from 'src/shared/media/media-item/media-item.entity';
 import {
   DOCUMENT_MEDIA_TARGET_TYPE,
+  DOCUMENT_ROUTE_IMAGE_URL,
   DOCUMENT_ROUTE_PREFIX,
 } from '../constants';
 import { CreateDocumentDto } from '../dto/create-document.dto';
@@ -132,8 +133,7 @@ export class CreateDocumentService {
         entityId: document.id,
         idToFetch: document.id,
         entityType: 'Document',
-        image:
-          'https://bucket-clubinho-galeria.s3.us-east-2.amazonaws.com/uploads/img_card.jpg',
+        image: DOCUMENT_ROUTE_IMAGE_URL,
         public: false,
       },
     );

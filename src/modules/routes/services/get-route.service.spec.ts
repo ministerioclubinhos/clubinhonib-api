@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 
 import { GetMeditationService } from 'src/modules/meditations/services/get-meditation.service';
+import { IMAGE_PAGE_ROUTE_IMAGE_URL } from 'src/modules/pages/image-page/constants';
 import { WEEK_MATERIAL_ROUTE_IMAGE_URL } from 'src/modules/pages/week-material-page/constants';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 
@@ -73,6 +74,26 @@ describe('GetRouteService', () => {
       image: cover,
     });
     expect(legacy.image).toBe(WEEK_MATERIAL_ROUTE_IMAGE_URL);
+  });
+
+  it('expõe a capa local das galerias sem regravar a rota', async () => {
+    const gallery = {
+      ...route,
+      entityType: 'ImagesPage',
+      image: IMAGE_PAGE_ROUTE_IMAGE_URL,
+    };
+    const cover = 'http://localhost:4566/bucket/local/cards/card_imagens.jpg';
+    routeRepo.findAllRoutes.mockResolvedValue([gallery]);
+    getMeditationService.getThisWeekMeditation.mockResolvedValue(null);
+    s3.localObjectUrl.mockReturnValueOnce(cover);
+
+    await expect(service.findAllRoutes()).resolves.toEqual([
+      { ...gallery, image: cover },
+    ]);
+    expect(s3.localObjectUrl).toHaveBeenCalledWith(
+      'local/cards/card_imagens.jpg',
+    );
+    expect(gallery.image).toBe(IMAGE_PAGE_ROUTE_IMAGE_URL);
   });
 
   it('acrescenta um item por dia da meditação da semana', async () => {
