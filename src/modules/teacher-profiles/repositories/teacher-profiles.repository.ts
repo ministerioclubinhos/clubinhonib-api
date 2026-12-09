@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   AppNotFoundException,
   AppBusinessException,
+  AppForbiddenException,
   ErrorCode,
 } from 'src/shared/exceptions';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -418,6 +419,20 @@ export class TeacherProfilesRepository {
       const txClub = manager.withRepository(this.clubRepo);
       const txUser = manager.withRepository(this.userRepo);
 
+      const user = await txUser.findOne({ where: { id: userId } });
+      if (!user) {
+        throw new AppNotFoundException(
+          ErrorCode.USER_NOT_FOUND,
+          'Usuário não encontrado.',
+        );
+      }
+      if (normalizeRole(user.role) !== UserRole.TEACHER) {
+        throw new AppForbiddenException(
+          ErrorCode.ACCESS_DENIED,
+          'Somente professores podem se vincular a um clubinho.',
+        );
+      }
+
       const club = await txClub.findOne({
         where: { number: clubNumber, isActive: true },
       });
@@ -434,13 +449,6 @@ export class TeacherProfilesRepository {
       });
 
       if (!profile) {
-        const user = await txUser.findOne({ where: { id: userId } });
-        if (!user) {
-          throw new AppNotFoundException(
-            ErrorCode.USER_NOT_FOUND,
-            'Usuário não encontrado.',
-          );
-        }
         profile = txTeacher.create({
           user,
           active: true,
