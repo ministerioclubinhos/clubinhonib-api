@@ -49,6 +49,8 @@ export class DeleteRouteService {
     entityType: string,
     entityId: string,
   ): Promise<void> {
+    if (!routeId && !entityId)
+      throw new Error('ID da entidade ausente na remoção da rota.');
     await this.routeRepo.removeInTransaction(
       manager,
       routeId ? { id: routeId } : { entityType, entityId },

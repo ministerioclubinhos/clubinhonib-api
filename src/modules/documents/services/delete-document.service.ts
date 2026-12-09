@@ -35,25 +35,32 @@ export class DeleteDocumentService {
         'Documento não encontrado',
       );
     }
+    const routeId = document.route?.id;
 
     try {
-      const media = await this.mediaItemProcessor.findMediaItemsByTargetAnyType(
-        id,
-        DOCUMENT_MEDIA_TARGET_TYPES,
-      );
-      if (media.length > 0) {
-        await this.mediaItemProcessor.deleteMediaItems(media, (url: string) =>
-          this.s3Service.delete(url),
+      const urls = await this.documentRepo.runInTransaction(async (manager) => {
+        const files: string[] = [];
+        for (const type of DOCUMENT_MEDIA_TARGET_TYPES) {
+          files.push(
+            ...(await this.mediaItemProcessor.removeTargetUploadsInTransaction(
+              manager,
+              id,
+              type,
+            )),
+          );
+        }
+        await this.documentRepo.remove(document, manager);
+        await this.deleteRouteService.removePageRoute(
+          manager,
+          routeId,
+          MediaTargetType.Document,
+          id,
         );
-        this.logger.log(`🧹 ${media.length} mídias associadas removidas`);
-      }
-
-      await this.documentRepo.remove(document);
-      await this.deleteRouteService.removeRouteByEntity(
-        MediaTargetType.Document,
-        id,
+        return files;
+      });
+      await this.mediaItemProcessor.discardUnreferencedUploads(urls, (url) =>
+        this.s3Service.delete(url),
       );
-      this.logger.log(`🛤️ Rota removida`);
 
       this.logger.log(`✅ Documento removido com sucesso: ID=${id}`);
     } catch (error: unknown) {

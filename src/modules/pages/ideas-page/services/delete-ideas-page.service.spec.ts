@@ -60,8 +60,7 @@ describe('IdeasPageDeleteService', () => {
   };
   const getService = { findEntityOrFail: jest.fn() };
   const deleteRouteService = {
-    removeRoute: jest.fn(),
-    removeRouteByEntity: jest.fn(),
+    removePageRoute: jest.fn(),
   };
   const awsS3Service = { delete: jest.fn() };
   const mediaItemProcessor = {
@@ -134,7 +133,12 @@ describe('IdeasPageDeleteService', () => {
       expect.objectContaining({ id: 'page-id' }),
       manager,
     );
-    expect(deleteRouteService.removeRoute).toHaveBeenCalledWith('route-id');
+    expect(deleteRouteService.removePageRoute).toHaveBeenCalledWith(
+      manager,
+      'route-id',
+      'IdeasPage',
+      'page-id',
+    );
   });
 
   it('remove a rota pela entidade quando a página não a carrega', async () => {
@@ -142,7 +146,9 @@ describe('IdeasPageDeleteService', () => {
 
     await service.removePage('page-id');
 
-    expect(deleteRouteService.removeRouteByEntity).toHaveBeenCalledWith(
+    expect(deleteRouteService.removePageRoute).toHaveBeenCalledWith(
+      manager,
+      undefined,
       'IdeasPage',
       'page-id',
     );

@@ -204,6 +204,10 @@ compensated — a failure to schedule the announcement never fails the creation
 nor deletes media. As a backstop for an ambiguous commit, the cleanup first
 checks whether the page exists and, if it does, preserves its media.
 
+Deletion removes the page, route and media records in the same transaction.
+Uploads are removed from S3 after the commit if no remaining media references
+them.
+
 ## Tests
 
 `npx jest src/modules/pages/week-material-page` covers utils, mappers, the

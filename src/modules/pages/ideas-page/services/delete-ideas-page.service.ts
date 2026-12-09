@@ -32,6 +32,7 @@ export class IdeasPageDeleteService {
 
   async removePage(id: string): Promise<void> {
     const page = await this.getService.findEntityOrFail(id);
+    const routeId = page.route?.id;
 
     try {
       const sectionIds = collectSectionIds([page]);
@@ -55,21 +56,18 @@ export class IdeasPageDeleteService {
             );
           }
           await this.ideasPageRepository.removePage(page, manager);
+          await this.deleteRouteService.removePageRoute(
+            manager,
+            routeId,
+            IDEAS_PAGE_ENTITY_TYPE,
+            id,
+          );
           return files;
         },
       );
       await this.mediaItemProcessor.discardUnreferencedUploads(urls, (url) =>
         this.awsS3Service.delete(url),
       );
-
-      if (page.route?.id) {
-        await this.deleteRouteService.removeRoute(page.route.id);
-      } else {
-        await this.deleteRouteService.removeRouteByEntity(
-          IDEAS_PAGE_ENTITY_TYPE,
-          page.id,
-        );
-      }
 
       this.logger.log(`Página de ideias removida. ID=${id}`);
     } catch (error: unknown) {

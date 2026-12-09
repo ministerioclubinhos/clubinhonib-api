@@ -40,7 +40,10 @@ export class DeleteVideosPageService {
               page.id,
               VIDEO_PAGE_ENTITY_TYPE,
             );
-          const thumbnails = await this.play.galleryThumbnails(page.id, manager);
+          const thumbnails = await this.play.galleryThumbnails(
+            page.id,
+            manager,
+          );
           await this.mediaItemProcessor.deleteMediaItemsByTargetInTransaction(
             manager,
             page.id,
@@ -53,9 +56,14 @@ export class DeleteVideosPageService {
             manager,
             page.route?.id,
             VIDEO_PAGE_ENTITY_TYPE,
-            page.id,
+            id,
           );
-          return [...videos.filter((video) => video.isLocalFile).map((video) => video.url), ...thumbnails];
+          return [
+            ...videos
+              .filter((video) => video.isLocalFile)
+              .map((video) => video.url),
+            ...thumbnails,
+          ];
         },
       );
       await this.mediaItemProcessor.discardUnreferencedUploads(

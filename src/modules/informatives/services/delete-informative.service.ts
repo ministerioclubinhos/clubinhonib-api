@@ -6,6 +6,7 @@ import {
   ErrorCode,
 } from 'src/shared/exceptions';
 import { DeleteRouteService } from 'src/modules/routes/services/delete-route.service';
+import { MediaTargetType } from 'src/shared/media/media-target-type.enum';
 
 import { InformativesRepository } from '../repositories/informatives.repository';
 import { GetInformativeService } from './get-informative.service';
@@ -29,12 +30,15 @@ export class DeleteInformativeService {
     try {
       // O informativo sai primeiro: a rota é o lado apontado pela FK, e removê-la
       // antes deixaria o banner órfão caso a exclusão seguinte falhasse.
-      await this.informativeRepo.remove(informative);
-
-      if (routeId) {
-        await this.deleteRouteService.removeRoute(routeId);
-        this.logger.log(`🧹 Rota associada removida: routeId=${routeId}`);
-      }
+      await this.informativeRepo.runInTransaction(async (manager) => {
+        await this.informativeRepo.remove(informative, manager);
+        await this.deleteRouteService.removePageRoute(
+          manager,
+          routeId,
+          MediaTargetType.Informative,
+          id,
+        );
+      });
 
       this.logger.log(`✅ Banner removido com sucesso: ID=${id}`);
     } catch (error: unknown) {

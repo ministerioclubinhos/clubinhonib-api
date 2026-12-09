@@ -28,31 +28,26 @@ export class DeleteMeditationService {
     const meditation = await this.getService.findEntityOrFail(id);
 
     try {
-      const media = await this.mediaItemProcessor.findMediaItemsByTarget(
-        id,
-        MEDITATION_ENTITY_TYPE,
-      );
-
-      if (media.length > 0) {
-        await this.mediaItemProcessor.deleteMediaItems(media, (url: string) =>
-          this.s3Service.delete(url),
-        );
-        this.logger.debug(
-          `${media.length} mídia(s) removida(s) da meditação ${id}`,
-        );
-      }
-
-      // A transação é aberta pelo repositório; aqui só se decide o que entra
-      // nela.
-      await this.meditationRepo.runInTransaction(
+      const urls = await this.meditationRepo.runInTransaction(
         async (manager: EntityManager) => {
+          const files =
+            await this.mediaItemProcessor.removeTargetUploadsInTransaction(
+              manager,
+              id,
+              MEDITATION_ENTITY_TYPE,
+            );
           await this.meditationRepo.removeMeditation(meditation, manager);
+          await this.deleteRouteService.removePageRoute(
+            manager,
+            undefined,
+            MEDITATION_ENTITY_TYPE,
+            id,
+          );
+          return files;
         },
       );
-
-      await this.deleteRouteService.removeRouteByEntity(
-        MEDITATION_ENTITY_TYPE,
-        id,
+      await this.mediaItemProcessor.discardUnreferencedUploads(urls, (url) =>
+        this.s3Service.delete(url),
       );
 
       this.logger.log(`Meditação removida. ID=${id}`);

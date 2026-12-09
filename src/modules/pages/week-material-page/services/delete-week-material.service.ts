@@ -26,31 +26,30 @@ export class WeekMaterialsPageRemoveService {
 
   async removeWeekMaterial(id: string): Promise<void> {
     const page = await this.getService.findOnePage(id);
-    const mediaItems = await this.getService.findMediaOfPage(page.id);
+    const routeId = page.route?.id;
 
     try {
-      if (mediaItems.length > 0) {
-        await this.mediaItemProcessor.deleteMediaItems(
-          mediaItems,
-          (url: string) => this.s3.delete(url),
-        );
-        this.logger.debug(
-          `${mediaItems.length} mídia(s) removida(s) da página ${page.id}`,
-        );
-      }
-
-      await this.pageRepo.runInTransaction(async (manager: EntityManager) => {
-        await this.pageRepo.removePage(page, manager);
-      });
-
-      if (page.route?.id) {
-        await this.deleteRouteService.removeRoute(page.route.id);
-      } else {
-        await this.deleteRouteService.removeRouteByEntity(
-          WEEK_MATERIAL_ENTITY_TYPE,
-          page.id,
-        );
-      }
+      const urls = await this.pageRepo.runInTransaction(
+        async (manager: EntityManager) => {
+          const files =
+            await this.mediaItemProcessor.removeTargetUploadsInTransaction(
+              manager,
+              id,
+              WEEK_MATERIAL_ENTITY_TYPE,
+            );
+          await this.pageRepo.removePage(page, manager);
+          await this.deleteRouteService.removePageRoute(
+            manager,
+            routeId,
+            WEEK_MATERIAL_ENTITY_TYPE,
+            id,
+          );
+          return files;
+        },
+      );
+      await this.mediaItemProcessor.discardUnreferencedUploads(urls, (url) =>
+        this.s3.delete(url),
+      );
 
       this.logger.log(`Página de materiais removida. ID=${id}`);
     } catch (error: unknown) {

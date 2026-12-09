@@ -549,6 +549,9 @@ Meditação semanal, de segunda a sexta. Todas as rotas exigem sessão.
 | `PATCH /:id` | admin | Atualiza (multipart) |
 | `DELETE /:id` | admin | Remove meditação, mídia e rota (204) |
 
+Na exclusão, a meditação, seus dias, a mídia e a rota saem na mesma
+transação. O anexo local só sai do S3 após o commit e se estiver sem referências.
+
 **Query de `GET /`:** `page`, `limit` (máx. 100), `searchString` (tema da
 semana, ou tema/versículo de algum dia), `period` (`current` | `upcoming` |
 `past`), `sort` (`startDate` | `topic` | `createdAt`) e `order`.
@@ -580,6 +583,8 @@ News and announcements for the clubinho community.
 | `PATCH /:id` | admin | Atualiza informativo e rota |
 | `DELETE /:id` | admin | Remove informativo e rota |
 
+A exclusão do informativo e da rota ocorre em uma única transação.
+
 **Contrato (`InformativeResponseDto`):** `id`, `title`, `description`,
 `public`, `routePath` (`null` quando não há rota), `createdAt`, `updatedAt`.
 
@@ -605,6 +610,9 @@ Repository for official documents (PDFs, guidelines).
 | `POST /` | admin | Cria (multipart, `documentData` + `file`) |
 | `PATCH /:id` | admin | Atualiza (multipart) |
 | `DELETE /:id` | admin | Remove documento, mídia e rota (204) |
+
+Na exclusão, o documento, os registros de mídia e a rota saem na mesma
+transação. Arquivos locais sem referências são removidos depois do commit.
 
 **Contrato (`DocumentResponseDto`):** `id`, `name`, `description` (`null`
 quando vazia), `media` (`null` quando não há arquivo nem link), `createdAt`,

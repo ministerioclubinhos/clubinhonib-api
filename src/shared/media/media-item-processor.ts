@@ -156,6 +156,27 @@ export class MediaItemProcessor {
     );
   }
 
+  /** Remove os registros na transação do conteúdo e devolve as URLs de upload para descarte após o commit. */
+  async removeTargetUploadsInTransaction(
+    manager: EntityManager,
+    targetId: string,
+    targetType: string,
+  ): Promise<string[]> {
+    const media = await this.findMediaItemsByTargetInTransaction(
+      manager,
+      targetId,
+      targetType,
+    );
+    if (media.length > 0) {
+      await this.deleteMediaItemsByTargetInTransaction(
+        manager,
+        targetId,
+        targetType,
+      );
+    }
+    return media.filter(({ isLocalFile }) => isLocalFile).map(({ url }) => url);
+  }
+
   async saveMediaItem(media: MediaItemEntity): Promise<MediaItemEntity> {
     return this.mediaRepo.save(media);
   }

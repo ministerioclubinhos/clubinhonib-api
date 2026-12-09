@@ -28,7 +28,9 @@ Creation and update persist page, route, sections and media using one transactio
 and its EntityManager. A failed write rolls back all database changes. New uploads
 are tracked and unreferenced files are discarded on failure. Removed/replaced old
 files are considered for deletion only after commit, with reference checking so
-reused files remain available. No database schema change is required.
+reused files remain available. Deletion uses the same order for the page,
+sections, media and route, with S3 cleanup after the database commit.
+No database schema change is required.
 
 Validation uses the established 422 envelope with `VALIDATION_ERROR`,
 `INVALID_INPUT`, `MEDIA_FIELD_MISSING` or `MEDIA_FILE_NOT_FOUND`. Existing

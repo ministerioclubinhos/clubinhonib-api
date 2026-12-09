@@ -9,11 +9,6 @@ import {
 } from 'src/shared/exceptions';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
-import {
-  MediaItemEntity,
-  MediaType,
-  UploadType,
-} from 'src/shared/media/media-item/media-item.entity';
 import { WeekMaterialsPageRepository } from '../repositories/week-material-page.repository';
 import { WeekMaterialsPageEntity } from '../entities/week-material-page.entity';
 import { WeekMaterialsPageGetService } from './get-week-material.service';
@@ -52,13 +47,15 @@ describe('WeekMaterialsPageRemoveService', () => {
     ),
     removePage: jest.fn(),
   };
-  const getService = { findOnePage: jest.fn(), findMediaOfPage: jest.fn() };
+  const getService = { findOnePage: jest.fn() };
   const s3 = { delete: jest.fn() };
   const deleteRouteService = {
-    removeRoute: jest.fn(),
-    removeRouteByEntity: jest.fn(),
+    removePageRoute: jest.fn(),
   };
-  const mediaItemProcessor = { deleteMediaItems: jest.fn() };
+  const mediaItemProcessor = {
+    removeTargetUploadsInTransaction: jest.fn(),
+    discardUnreferencedUploads: jest.fn(),
+  };
 
   let service: WeekMaterialsPageRemoveService;
 
@@ -66,7 +63,7 @@ describe('WeekMaterialsPageRemoveService', () => {
     jest.clearAllMocks();
 
     getService.findOnePage.mockResolvedValue(buildPage());
-    getService.findMediaOfPage.mockResolvedValue([]);
+    mediaItemProcessor.removeTargetUploadsInTransaction.mockResolvedValue([]);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -83,32 +80,39 @@ describe('WeekMaterialsPageRemoveService', () => {
   });
 
   it('removes media, page and route', async () => {
-    const media = Object.assign(new MediaItemEntity(), {
-      id: 'm1',
-      mediaType: MediaType.VIDEO,
-      uploadType: UploadType.UPLOAD,
-      isLocalFile: true,
-      url: 'https://s3/file.mp4',
-    });
-    getService.findMediaOfPage.mockResolvedValue([media]);
+    const url = 'https://s3/file.mp4';
+    mediaItemProcessor.removeTargetUploadsInTransaction.mockResolvedValue([
+      url,
+    ]);
 
     await service.removeWeekMaterial('page-id');
 
-    expect(mediaItemProcessor.deleteMediaItems).toHaveBeenCalledWith(
-      [media],
+    expect(
+      mediaItemProcessor.removeTargetUploadsInTransaction,
+    ).toHaveBeenCalledWith(manager, 'page-id', 'WeekMaterialsPage');
+    expect(mediaItemProcessor.discardUnreferencedUploads).toHaveBeenCalledWith(
+      [url],
       expect.any(Function),
     );
     expect(pageRepo.removePage).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'page-id' }),
       manager,
     );
-    expect(deleteRouteService.removeRoute).toHaveBeenCalledWith('route-id');
+    expect(deleteRouteService.removePageRoute).toHaveBeenCalledWith(
+      manager,
+      'route-id',
+      'WeekMaterialsPage',
+      'page-id',
+    );
   });
 
-  it('skips media deletion when the page has none', async () => {
+  it('has no S3 candidates when the page has no uploads', async () => {
     await service.removeWeekMaterial('page-id');
 
-    expect(mediaItemProcessor.deleteMediaItems).not.toHaveBeenCalled();
+    expect(mediaItemProcessor.discardUnreferencedUploads).toHaveBeenCalledWith(
+      [],
+      expect.any(Function),
+    );
     expect(pageRepo.removePage).toHaveBeenCalledTimes(1);
   });
 
@@ -119,8 +123,9 @@ describe('WeekMaterialsPageRemoveService', () => {
 
     await service.removeWeekMaterial('page-id');
 
-    expect(deleteRouteService.removeRoute).not.toHaveBeenCalled();
-    expect(deleteRouteService.removeRouteByEntity).toHaveBeenCalledWith(
+    expect(deleteRouteService.removePageRoute).toHaveBeenCalledWith(
+      manager,
+      undefined,
       'WeekMaterialsPage',
       'page-id',
     );
@@ -137,10 +142,27 @@ describe('WeekMaterialsPageRemoveService', () => {
   });
 
   it('wraps an unexpected persistence failure', async () => {
-    pageRepo.removePage.mockRejectedValue(new Error('db down'));
+    pageRepo.removePage.mockRejectedValueOnce(new Error('db down'));
 
     await expect(service.removeWeekMaterial('page-id')).rejects.toBeInstanceOf(
       AppInternalException,
     );
+  });
+
+  it('does not discard uploads if deleting the route fails', async () => {
+    mediaItemProcessor.removeTargetUploadsInTransaction.mockResolvedValueOnce([
+      'https://s3/file.mp4',
+    ]);
+    deleteRouteService.removePageRoute.mockRejectedValueOnce(
+      new Error('route down'),
+    );
+
+    await expect(service.removeWeekMaterial('page-id')).rejects.toBeInstanceOf(
+      AppInternalException,
+    );
+    expect(
+      mediaItemProcessor.discardUnreferencedUploads,
+    ).not.toHaveBeenCalled();
+    expect(s3.delete).not.toHaveBeenCalled();
   });
 });

@@ -148,8 +148,12 @@ export class DocumentsRepository {
     return this.repo.findOne({ where: { id }, relations: { route: true } });
   }
 
-  async remove(document: DocumentEntity): Promise<void> {
-    await this.repo.remove(document);
+  async remove(
+    document: DocumentEntity,
+    manager?: EntityManager,
+  ): Promise<void> {
+    const repo = manager ? manager.getRepository(DocumentEntity) : this.repo;
+    await repo.remove(document);
   }
 
   async findById(id: string): Promise<DocumentEntity | null> {

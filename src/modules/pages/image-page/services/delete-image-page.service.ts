@@ -27,6 +27,7 @@ export class ImagePageDeleteService {
 
   async removePage(id: string): Promise<void> {
     const page = await this.getService.findEntityOrFail(id);
+    const routeId = page.route?.id;
 
     try {
       const sectionIds = collectSectionIds([page]);
@@ -53,6 +54,12 @@ export class ImagePageDeleteService {
           // A página sai antes da rota: com a página removida, a chave
           // estrangeira deixa de apontar para a rota e a exclusão dela fica livre.
           await this.imagePageRepository.removePage(page, manager);
+          await this.deleteRouteService.removePageRoute(
+            manager,
+            routeId,
+            IMAGE_PAGE_ENTITY_TYPE,
+            id,
+          );
           return files;
         },
       );
@@ -63,15 +70,6 @@ export class ImagePageDeleteService {
       this.logger.debug(
         `${urls.length} arquivo(s) da galeria ${id} apagado(s)`,
       );
-
-      if (page.route?.id) {
-        await this.deleteRouteService.removeRoute(page.route.id);
-      } else {
-        await this.deleteRouteService.removeRouteByEntity(
-          IMAGE_PAGE_ENTITY_TYPE,
-          page.id,
-        );
-      }
 
       this.logger.log(`Galeria removida. ID=${id}`);
     } catch (error: unknown) {

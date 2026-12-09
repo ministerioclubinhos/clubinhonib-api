@@ -8,7 +8,6 @@ import {
 import { DeleteRouteService } from 'src/modules/routes/services/delete-route.service';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
-import { MediaItemEntity } from 'src/shared/media/media-item/media-item.entity';
 import { MeditationRepository } from '../repositories/meditation.repository';
 import { MeditationEntity } from '../entities/meditation.entity';
 import { GetMeditationService } from './get-meditation.service';
@@ -33,10 +32,10 @@ describe('DeleteMeditationService', () => {
   };
   const getService = { findEntityOrFail: jest.fn() };
   const s3Service = { delete: jest.fn() };
-  const deleteRouteService = { removeRouteByEntity: jest.fn() };
+  const deleteRouteService = { removePageRoute: jest.fn() };
   const mediaItemProcessor = {
-    findMediaItemsByTarget: jest.fn(),
-    deleteMediaItems: jest.fn(),
+    removeTargetUploadsInTransaction: jest.fn(),
+    discardUnreferencedUploads: jest.fn(),
   };
 
   let service: DeleteMeditationService;
@@ -44,7 +43,7 @@ describe('DeleteMeditationService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     getService.findEntityOrFail.mockResolvedValue(meditation);
-    mediaItemProcessor.findMediaItemsByTarget.mockResolvedValue([]);
+    mediaItemProcessor.removeTargetUploadsInTransaction.mockResolvedValue([]);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -61,33 +60,39 @@ describe('DeleteMeditationService', () => {
   });
 
   it('remove mídia, meditação e rota', async () => {
-    const media = Object.assign(new MediaItemEntity(), {
-      id: 'media-id',
-      isLocalFile: true,
-      url: 'https://s3/a.pdf',
-    });
-    mediaItemProcessor.findMediaItemsByTarget.mockResolvedValue([media]);
+    const url = 'https://s3/a.pdf';
+    mediaItemProcessor.removeTargetUploadsInTransaction.mockResolvedValue([
+      url,
+    ]);
 
     await service.remove('meditation-id');
 
-    expect(mediaItemProcessor.deleteMediaItems).toHaveBeenCalledWith(
-      [media],
+    expect(
+      mediaItemProcessor.removeTargetUploadsInTransaction,
+    ).toHaveBeenCalledWith(manager, 'meditation-id', 'Meditation');
+    expect(mediaItemProcessor.discardUnreferencedUploads).toHaveBeenCalledWith(
+      [url],
       expect.any(Function),
     );
     expect(meditationRepo.removeMeditation).toHaveBeenCalledWith(
       meditation,
       manager,
     );
-    expect(deleteRouteService.removeRouteByEntity).toHaveBeenCalledWith(
+    expect(deleteRouteService.removePageRoute).toHaveBeenCalledWith(
+      manager,
+      undefined,
       'Meditation',
       'meditation-id',
     );
   });
 
-  it('não chama a exclusão de mídia quando não há nenhuma', async () => {
+  it('não agenda arquivos quando não há mídia de upload', async () => {
     await service.remove('meditation-id');
 
-    expect(mediaItemProcessor.deleteMediaItems).not.toHaveBeenCalled();
+    expect(mediaItemProcessor.discardUnreferencedUploads).toHaveBeenCalledWith(
+      [],
+      expect.any(Function),
+    );
     expect(meditationRepo.removeMeditation).toHaveBeenCalledTimes(1);
   });
 
@@ -102,10 +107,27 @@ describe('DeleteMeditationService', () => {
   });
 
   it('embrulha falha inesperada de persistência', async () => {
-    meditationRepo.removeMeditation.mockRejectedValue(new Error('db down'));
+    meditationRepo.removeMeditation.mockRejectedValueOnce(new Error('db down'));
 
     await expect(service.remove('meditation-id')).rejects.toBeInstanceOf(
       AppInternalException,
     );
+  });
+
+  it('preserva o PDF se a remoção da rota falhar dentro da transação', async () => {
+    mediaItemProcessor.removeTargetUploadsInTransaction.mockResolvedValueOnce([
+      'https://s3/a.pdf',
+    ]);
+    deleteRouteService.removePageRoute.mockRejectedValueOnce(
+      new Error('route down'),
+    );
+
+    await expect(service.remove('meditation-id')).rejects.toBeInstanceOf(
+      AppInternalException,
+    );
+    expect(
+      mediaItemProcessor.discardUnreferencedUploads,
+    ).not.toHaveBeenCalled();
+    expect(s3Service.delete).not.toHaveBeenCalled();
   });
 });

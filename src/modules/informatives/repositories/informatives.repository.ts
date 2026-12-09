@@ -126,7 +126,11 @@ export class InformativesRepository {
     return this.repo.findOne({ where: { id }, relations: { route: true } });
   }
 
-  async remove(informative: InformativeEntity): Promise<void> {
-    await this.repo.remove(informative);
+  async remove(
+    informative: InformativeEntity,
+    manager?: EntityManager,
+  ): Promise<void> {
+    const repo = manager ? manager.getRepository(InformativeEntity) : this.repo;
+    await repo.remove(informative);
   }
 }
