@@ -32,3 +32,8 @@ everything back. Files uploaded during the attempt are discarded from S3 on
 failure, and files that stop being referenced (removed or replaced media) are
 deleted from S3 only **after** the commit. Delete removes media and the page in
 one transaction and deletes the S3 files after the commit.
+
+Read visibility applies to both `GET /image-pages/:id` and
+`GET /image-pages/:id/sections`. Visitors receive 404 for a private gallery.
+For a public gallery, only its public sections and their media appear in an
+anonymous response. Authenticated sessions can read all gallery sections.

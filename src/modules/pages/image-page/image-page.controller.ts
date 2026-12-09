@@ -129,9 +129,11 @@ export class ImageController {
   @Get(':id')
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
   ): Promise<ImagePageResponseDto> {
     this.logger.debug(`GET /image-pages/${id}`);
-    return this.getService.findOne(id);
+    const includePrivate = await this.authContext.isLoggedIn(request);
+    return this.getService.findOne(id, includePrivate);
   }
 
   @UseGuards(JwtAuthGuard, AdminRoleGuard)

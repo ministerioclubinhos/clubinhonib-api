@@ -16,11 +16,7 @@ import {
   toImagePageSummary,
   toPaginatedSectionsResponse,
 } from '../mappers';
-import {
-  collectSectionIds,
-  groupMediaBySection,
-  summarizeCelebrations,
-} from '../utils';
+import { groupMediaBySection, summarizeCelebrations } from '../utils';
 import { MediaBySection } from '../types';
 import {
   IMAGE_PAGES_DEFAULT_LIMIT,
@@ -46,9 +42,12 @@ export class ImagePageGetService {
   }
 
   /** Carrega a galeria ou falha com o erro documentado. */
-  async findEntityOrFail(id: string): Promise<ImagePageEntity> {
+  async findEntityOrFail(
+    id: string,
+    includePrivate = true,
+  ): Promise<ImagePageEntity> {
     const page = await this.imagePageRepository.findByIdWithSections(id);
-    if (!page) {
+    if (!page || (!includePrivate && !page.public)) {
       this.logger.warn(`Galeria não encontrada. ID=${id}`);
       throw new AppNotFoundException(
         ErrorCode.RESOURCE_NOT_FOUND,
@@ -106,13 +105,19 @@ export class ImagePageGetService {
     };
   }
 
-  async findOne(id: string): Promise<ImagePageResponseDto> {
-    const page = await this.findEntityOrFail(id);
+  async findOne(
+    id: string,
+    includePrivate: boolean,
+  ): Promise<ImagePageResponseDto> {
+    const page = await this.findEntityOrFail(id, includePrivate);
+    const sections = (page.sections ?? []).filter(
+      (section) => includePrivate || section.public,
+    );
     const mediaBySection = await this.findMediaOfSections(
-      collectSectionIds([page]),
+      sections.map((section) => section.id),
     );
 
-    return toImagePageResponse(page, mediaBySection);
+    return toImagePageResponse(page, mediaBySection, sections);
   }
 
   /**
@@ -128,7 +133,7 @@ export class ImagePageGetService {
     currentUserId: string | null = null,
   ): Promise<PaginatedImageSectionResponseDto> {
     const page = await this.imagePageRepository.findById(pageId);
-    if (!page) {
+    if (!page || (!includePrivate && !page.public)) {
       this.logger.warn(`Galeria não encontrada. ID=${pageId}`);
       throw new AppNotFoundException(
         ErrorCode.RESOURCE_NOT_FOUND,

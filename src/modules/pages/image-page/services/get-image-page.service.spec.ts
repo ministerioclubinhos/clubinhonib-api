@@ -140,9 +140,43 @@ describe('ImagePageGetService', () => {
     it('falha com o erro documentado quando a galeria não existe', async () => {
       imagePageRepository.findByIdWithSections.mockResolvedValue(null);
 
-      await expect(service.findOne('x')).rejects.toBeInstanceOf(
+      await expect(service.findOne('x', true)).rejects.toBeInstanceOf(
         AppNotFoundException,
       );
+    });
+
+    it('oculta galerias privadas para visitantes antes de consultar mídias', async () => {
+      imagePageRepository.findByIdWithSections.mockResolvedValue(
+        buildPage('privada', { public: false }),
+      );
+
+      await expect(service.findOne('privada', false)).rejects.toBeInstanceOf(
+        AppNotFoundException,
+      );
+      expect(mediaItemProcessor.findManyMediaItemsByTargets).not.toHaveBeenCalled();
+      await expect(service.findOne('privada', true)).resolves.toMatchObject({
+        id: 'privada',
+      });
+    });
+
+    it('restringe seções privadas no detalhe completo conforme a sessão', async () => {
+      const privateSection = buildSection('private');
+      privateSection.public = false;
+      imagePageRepository.findByIdWithSections.mockResolvedValue(
+        buildPage('a', { sections: [buildSection('public'), privateSection] }),
+      );
+
+      const visitor = await service.findOne('a', false);
+      expect(visitor.sections.map((section) => section.id)).toEqual(['public']);
+      expect(mediaItemProcessor.findManyMediaItemsByTargets).toHaveBeenCalledWith(
+        ['public'],
+        'ImagesPage',
+      );
+      const authenticated = await service.findOne('a', true);
+      expect(authenticated.sections.map((section) => section.id)).toEqual([
+        'public',
+        'private',
+      ]);
     });
   });
 
@@ -227,6 +261,20 @@ describe('ImagePageGetService', () => {
       await expect(
         service.findSectionsPaginated('x', query, false),
       ).rejects.toBeInstanceOf(AppNotFoundException);
+    });
+
+    it('oculta as seções de uma galeria privada para visitantes', async () => {
+      imagePageRepository.findById.mockResolvedValue(
+        buildPage('a', { public: false }),
+      );
+
+      await expect(
+        service.findSectionsPaginated('a', query, false),
+      ).rejects.toBeInstanceOf(AppNotFoundException);
+      expect(imagePageRepository.findSectionsPaginated).not.toHaveBeenCalled();
+      await expect(
+        service.findSectionsPaginated('a', query, true),
+      ).resolves.toMatchObject({ total: 10 });
     });
   });
 });

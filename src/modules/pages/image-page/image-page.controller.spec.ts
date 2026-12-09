@@ -171,7 +171,15 @@ describe('ImageController', () => {
 
     await expect(controller.findAll(query)).resolves.toEqual(pagina);
     expect(getService.findAllPaginated).toHaveBeenCalledWith(query);
-    await expect(controller.findOne(ID)).resolves.toEqual({ id: ID });
+  });
+
+  it('encaminha a visibilidade da sessão quando consulta o detalhe', async () => {
+    authContext.isLoggedIn.mockResolvedValue(false);
+    getService.findOne.mockResolvedValue({ id: ID });
+
+    await expect(controller.findOne(ID, request)).resolves.toEqual({ id: ID });
+    expect(authContext.isLoggedIn).toHaveBeenCalledWith(request);
+    expect(getService.findOne).toHaveBeenCalledWith(ID, false);
   });
 
   it('remove a galeria', async () => {

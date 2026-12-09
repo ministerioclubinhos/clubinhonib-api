@@ -80,6 +80,7 @@ export function hasRoute(page: ImagePageEntity): boolean {
 export function toImagePageResponse(
   page: ImagePageEntity,
   mediaBySection: MediaBySection = new Map(),
+  sections: readonly ImageSectionEntity[] = page.sections ?? [],
 ): ImagePageResponseDto {
   if (!hasRoute(page)) {
     throw new AppNotFoundException(
@@ -96,7 +97,7 @@ export function toImagePageResponse(
     createdAt: page.createdAt,
     updatedAt: page.updatedAt,
     route: toRouteResponse(page.route),
-    sections: (page.sections ?? []).map((section) =>
+    sections: sections.map((section) =>
       toSectionResponse(section, mediaBySection.get(section.id) ?? []),
     ),
   };
