@@ -419,7 +419,7 @@ Agenda de eventos. O evento não tem página própria: o site lista tudo em
   os públicos
 - `GET /upcoming` - Eventos de hoje em diante, mais os encontros semanais, que
   sempre valem. Sem sessão, só os públicos
-- `GET /:id` - Um evento
+- `GET /:id` - Um evento (eventos não públicos, como os encontros de clubinho, exigem sessão; sem ela respondem `404`)
 - `POST /` - Cria (admin, `multipart/form-data`)
 - `PATCH /:id` - Atualiza (admin, `multipart/form-data`)
 - `DELETE /:id` - Remove o evento e a mídia dele (admin, `204`)

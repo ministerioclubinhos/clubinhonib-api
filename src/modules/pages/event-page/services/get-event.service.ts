@@ -55,8 +55,17 @@ export class GetEventService {
     );
   }
 
-  async findOne(id: string): Promise<EventResponseDto> {
+  async findOne(
+    id: string,
+    includePrivate = false,
+  ): Promise<EventResponseDto> {
     const event = await this.findEntityOrFail(id);
+    if (!event.public && !includePrivate) {
+      throw new AppNotFoundException(
+        ErrorCode.EVENT_NOT_FOUND,
+        'Evento não encontrado',
+      );
+    }
     const occurrences = await this.scheduleService.occurrencesByEvent([event]);
 
     return toEventResponse(

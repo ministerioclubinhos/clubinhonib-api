@@ -89,10 +89,14 @@ export class EventController {
 
   @Get(':id')
   async findOne(
+    @Req() request: Request,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<EventResponseDto> {
     this.logger.debug(`GET /events/${id}`);
-    return this.getService.findOne(id);
+    return this.getService.findOne(
+      id,
+      await this.authContext.isLoggedIn(request),
+    );
   }
 
   @UseGuards(JwtAuthGuard, AdminRoleGuard)
