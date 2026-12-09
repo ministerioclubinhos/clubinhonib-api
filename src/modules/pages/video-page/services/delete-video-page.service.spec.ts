@@ -6,6 +6,7 @@ import {
   ErrorCode,
 } from 'src/shared/exceptions';
 import { DeleteRouteService } from 'src/modules/routes/services/delete-route.service';
+import { SyncPlayEntriesService } from 'src/modules/play/services/sync-play-entries.service';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
 import { MediaItemEntity } from 'src/shared/media/media-item/media-item.entity';
@@ -35,9 +36,9 @@ describe('DeleteVideosPageService', () => {
   const getService = { findEntityOrFail: jest.fn(), findVideosOf: jest.fn() };
   const s3 = { delete: jest.fn() };
   const deleteRouteService = {
-    removeRoute: jest.fn(),
-    removeRouteByEntity: jest.fn(),
+    removePageRoute: jest.fn(),
   };
+  const play = { galleryThumbnails: jest.fn() };
   const mediaItemProcessor = {
     findMediaItemsByTargetInTransaction: jest.fn(),
     deleteMediaItemsByTargetInTransaction: jest.fn(),
@@ -49,6 +50,7 @@ describe('DeleteVideosPageService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     getService.findEntityOrFail.mockResolvedValue(page);
+    play.galleryThumbnails.mockResolvedValue([]);
     mediaItemProcessor.findMediaItemsByTargetInTransaction.mockResolvedValue(
       [],
     );
@@ -60,6 +62,7 @@ describe('DeleteVideosPageService', () => {
         { provide: GetVideosPageService, useValue: getService },
         { provide: AwsS3Service, useValue: s3 },
         { provide: DeleteRouteService, useValue: deleteRouteService },
+        { provide: SyncPlayEntriesService, useValue: play },
         { provide: MediaItemProcessor, useValue: mediaItemProcessor },
       ],
     }).compile();
@@ -82,6 +85,7 @@ describe('DeleteVideosPageService', () => {
       video,
       link,
     ]);
+    play.galleryThumbnails.mockResolvedValue(['https://s3/capa.png']);
 
     await service.execute('page-id');
 
@@ -91,10 +95,22 @@ describe('DeleteVideosPageService', () => {
     expect(videosPageRepo.removePage).toHaveBeenCalledWith(page, manager);
     expect(s3.delete).not.toHaveBeenCalled();
     expect(mediaItemProcessor.discardUnreferencedUploads).toHaveBeenCalledWith(
-      ['https://s3/a.mp4'],
+      ['https://s3/a.mp4', 'https://s3/capa.png'],
       expect.any(Function),
     );
-    expect(deleteRouteService.removeRoute).toHaveBeenCalledWith('route-id');
+    expect(play.galleryThumbnails).toHaveBeenCalledWith('page-id', manager);
+    expect(deleteRouteService.removePageRoute).toHaveBeenCalledWith(
+      manager,
+      'route-id',
+      'VideosPage',
+      'page-id',
+    );
+    expect(play.galleryThumbnails.mock.invocationCallOrder[0]).toBeLessThan(
+      mediaItemProcessor.deleteMediaItemsByTargetInTransaction.mock.invocationCallOrder[0],
+    );
+    expect(deleteRouteService.removePageRoute.mock.invocationCallOrder[0]).toBeLessThan(
+      mediaItemProcessor.discardUnreferencedUploads.mock.invocationCallOrder[0],
+    );
   });
 
   it('sem vídeos, remove a página sem arquivos para apagar', async () => {
@@ -143,6 +159,6 @@ describe('DeleteVideosPageService', () => {
       mediaItemProcessor.discardUnreferencedUploads,
     ).not.toHaveBeenCalled();
     expect(s3.delete).not.toHaveBeenCalled();
-    expect(deleteRouteService.removeRoute).not.toHaveBeenCalled();
+    expect(deleteRouteService.removePageRoute).not.toHaveBeenCalled();
   });
 });

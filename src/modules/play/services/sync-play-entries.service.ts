@@ -73,6 +73,15 @@ export class SyncPlayEntriesService {
     );
   }
 
+  /** Consulta antes de excluir a mídia, cuja FK também exclui a entrada do Play. */
+  async galleryThumbnails(
+    videosPageId: string,
+    manager: EntityManager,
+  ): Promise<string[]> {
+    const entries = await this.repo.findByPage(videosPageId, manager);
+    return entries.flatMap(({ thumbnailUrl }) => (thumbnailUrl ? [thumbnailUrl] : []));
+  }
+
   /**
    * `mediaIds` acompanha `videos` posição a posição. Envia as miniaturas novas,
    * preserva as antigas de quem não mandou outra e devolve o que sobrou.

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { EntityManager } from 'typeorm';
 
 import { RouteRepository } from '../route-page.repository';
 
@@ -40,5 +41,17 @@ export class DeleteRouteService {
 
     await this.routeRepo.removeRoute(route);
     this.logger.log(`Rota removida. ID=${route.id}`);
+  }
+
+  async removePageRoute(
+    manager: EntityManager,
+    routeId: string | undefined,
+    entityType: string,
+    entityId: string,
+  ): Promise<void> {
+    await this.routeRepo.removeInTransaction(
+      manager,
+      routeId ? { id: routeId } : { entityType, entityId },
+    );
   }
 }

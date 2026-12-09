@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, FindOptionsWhere, Repository } from 'typeorm';
 import { RouteEntity } from './route-page.entity';
 import { toBoundedRoutePath } from './utils';
 
@@ -43,6 +43,13 @@ export class RouteRepository extends Repository<RouteEntity> {
   /** Remove a rota informada. */
   async removeRoute(route: RouteEntity): Promise<void> {
     await this.remove(route);
+  }
+
+  async removeInTransaction(
+    manager: EntityManager,
+    criteria: FindOptionsWhere<RouteEntity>,
+  ): Promise<void> {
+    await manager.getRepository(RouteEntity).delete(criteria);
   }
 
   /**

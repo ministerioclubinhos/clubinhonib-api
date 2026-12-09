@@ -7,6 +7,7 @@ import {
 } from 'src/shared/exceptions';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { DeleteRouteService } from 'src/modules/routes/services/delete-route.service';
+import { SyncPlayEntriesService } from 'src/modules/play/services/sync-play-entries.service';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
 import { VideosPageRepository } from '../repositories/video-page.repository';
 import { GetVideosPageService } from './get-video-page.service';
@@ -22,6 +23,7 @@ export class DeleteVideosPageService {
     private readonly s3: AwsS3Service,
     private readonly deleteRouteService: DeleteRouteService,
     private readonly mediaItemProcessor: MediaItemProcessor,
+    private readonly play: SyncPlayEntriesService,
   ) {}
 
   async execute(id: string): Promise<void> {
@@ -38,6 +40,7 @@ export class DeleteVideosPageService {
               page.id,
               VIDEO_PAGE_ENTITY_TYPE,
             );
+          const thumbnails = await this.play.galleryThumbnails(page.id, manager);
           await this.mediaItemProcessor.deleteMediaItemsByTargetInTransaction(
             manager,
             page.id,
@@ -46,7 +49,13 @@ export class DeleteVideosPageService {
           // A página sai antes da rota: com a página removida, a chave
           // estrangeira deixa de apontar para a rota e a exclusão dela fica livre.
           await this.videosPageRepo.removePage(page, manager);
-          return videos.filter((v) => v.isLocalFile).map((v) => v.url);
+          await this.deleteRouteService.removePageRoute(
+            manager,
+            page.route?.id,
+            VIDEO_PAGE_ENTITY_TYPE,
+            page.id,
+          );
+          return [...videos.filter((video) => video.isLocalFile).map((video) => video.url), ...thumbnails];
         },
       );
       await this.mediaItemProcessor.discardUnreferencedUploads(
@@ -54,15 +63,6 @@ export class DeleteVideosPageService {
         (url: string) => this.s3.delete(url),
       );
       this.logger.debug(`${urls.length} arquivo(s) da página ${id} apagado(s)`);
-
-      if (page.route?.id) {
-        await this.deleteRouteService.removeRoute(page.route.id);
-      } else {
-        await this.deleteRouteService.removeRouteByEntity(
-          VIDEO_PAGE_ENTITY_TYPE,
-          page.id,
-        );
-      }
 
       this.logger.log(`Página de vídeos removida. ID=${id}`);
     } catch (error: unknown) {

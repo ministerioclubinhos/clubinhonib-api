@@ -24,8 +24,10 @@ Persistence: create and update write the page, route, sections/videos and media
 rows in a single database transaction (`EntityManager`); any failure rolls
 everything back. Files uploaded during the attempt are discarded from S3 on
 failure, and files that stop being referenced (removed or replaced media) are
-deleted from S3 only **after** the commit. Delete removes media and the page in
-one transaction and deletes the S3 files after the commit.
+deleted from S3 only **after** the commit. Delete removes the page, its route,
+media and Play entries in one transaction. It reads the gallery's Play
+thumbnails before removing the media. Unreferenced video files and thumbnails
+are deleted from S3 after the transaction commits.
 
 ## Clubinho Play fields
 
