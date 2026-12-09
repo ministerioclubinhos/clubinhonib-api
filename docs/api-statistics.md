@@ -305,6 +305,12 @@ ano civil — um período que atravessa a virada continua valendo em janeiro.
 - O último dia de `endDate` ficava de fora em `/statistics/children`,
   `/statistics/clubs` e `/statistics/teachers` quando o servidor rodava em fuso
   negativo.
+- (2026-12-09) `/statistics/clubs` dizia **0 professores em todo clubinho**
+  (`teachers.total`, `teachers.list` e `summary.totalTeachers`): a consulta
+  juntava `teacher.club` sem selecioná-lo, o TypeORM não hidratava o clubinho e
+  o agrupamento descartava todos. A consulta agora mora em
+  `ClubsTeachersStatisticsRepository.findTeachersOfActiveClubs` e seleciona o
+  clubinho.
 
 ### O que o front precisa acompanhar
 

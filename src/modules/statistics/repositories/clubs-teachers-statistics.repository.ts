@@ -196,14 +196,7 @@ export class ClubsTeachersStatisticsRepository {
       ),
     ]);
 
-    const teachersQuery = this.teachersRepository
-      .createQueryBuilder('teacher')
-      .leftJoinAndSelect('teacher.user', 'user')
-      .leftJoin('teacher.club', 'club')
-      .where('club.id IN (:...clubIds)', { clubIds })
-      .andWhere('club.isActive = :clubActive', { clubActive: true });
-
-    const teachers = await teachersQuery.getMany();
+    const teachers = await this.findTeachersOfActiveClubs(clubIds);
 
     const childrenMap = new Map<string, number>();
     childrenResults.forEach((r) => {
@@ -423,6 +416,28 @@ export class ClubsTeachersStatisticsRepository {
         ),
       },
     };
+  }
+
+  /**
+   * Os professores dos clubinhos ativos pedidos, com o clubinho hidratado.
+   *
+   * O agrupamento por clubinho lê `teacher.club.id`. Antes a junção era um
+   * `leftJoin` sem seleção: o TypeORM não montava `teacher.club`, todo professor
+   * caía fora do mapa e `/statistics/clubs` dizia 0 professores em todos os
+   * clubinhos (`teachers.total`, `teachers.list` e `summary.totalTeachers`).
+   */
+  async findTeachersOfActiveClubs(
+    clubIds: string[],
+  ): Promise<TeacherProfileEntity[]> {
+    if (clubIds.length === 0) return [];
+    return this.teachersRepository
+      .createQueryBuilder('teacher')
+      .leftJoinAndSelect('teacher.user', 'user')
+      .innerJoin('teacher.club', 'club')
+      .addSelect(['club.id', 'club.number'])
+      .where('club.id IN (:...clubIds)', { clubIds })
+      .andWhere('club.isActive = :clubActive', { clubActive: true })
+      .getMany();
   }
 
   async getTeachersWithStats(
