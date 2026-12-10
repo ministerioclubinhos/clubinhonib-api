@@ -1,3 +1,4 @@
+import { AuthRequest } from 'src/core/auth/auth.types';
 import { Test } from '@nestjs/testing';
 import { Request } from 'express';
 import { AppValidationException } from 'src/shared/exceptions';
@@ -188,19 +189,26 @@ describe('ImageController', () => {
     expect(deleteService.removePage).toHaveBeenCalledWith(ID);
   });
 
-  it('delega a celebração ao serviço com o usuário da sessão', async () => {
-    authContext.getUserId.mockResolvedValue('me');
+  it('delega a celebração ao serviço com a galeria e o usuário da sessão', async () => {
+    const SECTION_ID = '22222222-2222-4222-8222-222222222222';
+    const authRequest = { user: { userId: 'me' } } as unknown as AuthRequest;
     celebrationService.toggle.mockResolvedValue({
       celebrated: true,
       celebrationCount: 1,
       celebrators: ['Eu'],
     });
 
-    await expect(controller.toggleCelebration(ID, request)).resolves.toEqual({
+    await expect(
+      controller.toggleCelebration(ID, SECTION_ID, authRequest),
+    ).resolves.toEqual({
       celebrated: true,
       celebrationCount: 1,
       celebrators: ['Eu'],
     });
-    expect(celebrationService.toggle).toHaveBeenCalledWith(ID, 'me');
+    expect(celebrationService.toggle).toHaveBeenCalledWith(
+      ID,
+      SECTION_ID,
+      'me',
+    );
   });
 });

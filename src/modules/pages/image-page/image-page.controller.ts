@@ -22,6 +22,7 @@ import { Request } from 'express';
 import { JwtAuthGuard } from 'src/core/auth/guards/jwt-auth.guard';
 import { AdminRoleGuard } from 'src/core/auth/guards/role-guard';
 import { AuthContextService } from 'src/core/auth/services/auth-context.service';
+import { AuthRequest } from 'src/core/auth/auth.types';
 
 import { CreateImagePageDto } from './dto/create-image.dto';
 import { UpdateImagePageDto } from './dto/update-image.dto';
@@ -54,13 +55,18 @@ export class ImageController {
   ) {}
 
   @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Post(':id/sections/:sectionId/celebrations/toggle')
   async toggleCelebration(
+    @Param('id', ParseUUIDPipe) pageId: string,
     @Param('sectionId', ParseUUIDPipe) sectionId: string,
-    @Req() request: Request,
+    @Req() request: AuthRequest,
   ): Promise<ImageSectionCelebrationResponseDto> {
-    const userId = await this.authContext.getUserId(request);
-    return this.celebrationService.toggle(sectionId, userId);
+    return this.celebrationService.toggle(
+      pageId,
+      sectionId,
+      request.user.userId,
+    );
   }
 
   @UseGuards(JwtAuthGuard, AdminRoleGuard)

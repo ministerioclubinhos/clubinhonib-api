@@ -29,6 +29,12 @@ export type ImagePageSortField = (typeof IMAGE_PAGE_SORT_FIELDS)[number];
 export type ImagePageSortOrder = 'ASC' | 'DESC';
 
 /** Uma celebração lida do banco, só com o que a resposta usa. */
+/** O que decide se uma seção pode ser celebrada: autoria e galeria em que está publicada. */
+export interface CelebrationTarget {
+  authorId: string | null;
+  pageId: string | null;
+}
+
 export interface CelebrationRow {
   sectionId: string;
   userId: string;

@@ -4,7 +4,7 @@ import { DataSource, Repository } from 'typeorm';
 import { UserEntity } from 'src/core/user/entities/user.entity';
 import { ImageSectionEntity } from '../entity/Image-section.entity';
 import { ImageSectionCelebrationEntity } from '../entity/Image-section-celebration.entity';
-import { CelebrationRow } from '../types';
+import { CelebrationRow, CelebrationTarget } from '../types';
 
 /** Persistência das celebrações ("amém") das publicações do feed. */
 @Injectable()
@@ -29,14 +29,24 @@ export class ImageSectionCelebrationsRepository {
       .getRawMany<CelebrationRow>();
   }
 
-  /** Autor da seção; `undefined` quando a seção não existe. */
-  async findSectionAuthorId(
+  /**
+   * Autor e galeria da seção; `undefined` quando a seção não existe.
+   * `pageId` nulo é seção ainda na fila de revisão (fora do ar).
+   */
+  async findCelebrationTarget(
     sectionId: string,
-  ): Promise<string | null | undefined> {
+  ): Promise<CelebrationTarget | undefined> {
     const section = await this.dataSource
       .getRepository(ImageSectionEntity)
-      .findOne({ where: { id: sectionId }, relations: { author: true } });
-    return section ? (section.author?.id ?? null) : undefined;
+      .findOne({
+        where: { id: sectionId },
+        relations: { author: true, page: true },
+      });
+    if (!section) return undefined;
+    return {
+      authorId: section.author?.id ?? null,
+      pageId: section.page?.id ?? null,
+    };
   }
 
   /** Alterna a celebração do usuário; devolve se ficou celebrada. */

@@ -38,3 +38,18 @@ Read visibility applies to both `GET /image-pages/:id` and
 `GET /image-pages/:id/sections`. Visitors receive 404 for a private gallery.
 For a public gallery, only its public sections and their media appear in an
 anonymous response. Authenticated sessions can read all gallery sections.
+
+
+## Celebrar publicação do Feed Clubinho
+
+`POST /image-pages/:id/sections/:sectionId/celebrations/toggle` — `JwtAuthGuard`.
+
+| Situação | Resposta |
+|---|---|
+| Sem sessão | `401` |
+| Conta desativada (mesmo com JWT válido) | `403 USER_INACTIVE` |
+| Seção inexistente, ainda na fila de revisão (`pageId` nulo) ou de outra galeria que não `:id` | `404 RESOURCE_NOT_FOUND`, nada é gravado |
+| Autor celebrando a própria publicação | `200` com `ownPublication: true`; nada é gravado |
+| Demais usuários | alterna `(sectionId, userId)` e devolve `celebrated`, `celebrationCount`, `celebrators[]` |
+
+Publicações restritas à equipe (`public: false`) podem ser celebradas por qualquer conta ativa, que é quem as enxerga no feed.
