@@ -1,8 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { EntityManager, In, Repository, FindOptionsOrder } from 'typeorm';
 import { MediaItemEntity } from './media-item/media-item.entity';
 
+/**
+ * Ordem de envio: as mídias são gravadas uma a uma, na ordem do payload, e
+ * `createdAt` tem microssegundos. Sem isso o MySQL devolve na ordem do UUID e
+ * a capa e a sequência das fotos mudam a cada consulta.
+ */
+export const MEDIA_UPLOAD_ORDER: FindOptionsOrder<MediaItemEntity> = {
+  createdAt: 'ASC',
+  id: 'ASC',
+};
 @Injectable()
 export class MediaItemRepository {
   private readonly logger = new Logger(MediaItemRepository.name);
@@ -19,7 +28,10 @@ export class MediaItemRepository {
     this.logger.debug(
       `🔍 Buscando mídias por targetId=${targetId}, targetType=${targetType}`,
     );
-    return this.mediaRepo.find({ where: { targetId, targetType } });
+    return this.mediaRepo.find({
+      where: { targetId, targetType },
+      order: MEDIA_UPLOAD_ORDER,
+    });
   }
 
   /** Mídias de um alvo em qualquer um dos tipos informados. */
@@ -30,6 +42,7 @@ export class MediaItemRepository {
     if (targetTypes.length === 0) return [];
     return this.mediaRepo.find({
       where: { targetId, targetType: In(targetTypes) },
+      order: MEDIA_UPLOAD_ORDER,
     });
   }
 
@@ -41,6 +54,7 @@ export class MediaItemRepository {
     if (targetIds.length === 0 || targetTypes.length === 0) return [];
     return this.mediaRepo.find({
       where: { targetId: In(targetIds), targetType: In(targetTypes) },
+      order: MEDIA_UPLOAD_ORDER,
     });
   }
 
@@ -56,6 +70,7 @@ export class MediaItemRepository {
         targetType,
         targetId: In(targetIds),
       },
+      order: MEDIA_UPLOAD_ORDER,
     });
   }
 
@@ -71,7 +86,10 @@ export class MediaItemRepository {
     targetId: string,
     targetType: string,
   ): Promise<MediaItemEntity[]> {
-    return manager.find(MediaItemEntity, { where: { targetId, targetType } });
+    return manager.find(MediaItemEntity, {
+      where: { targetId, targetType },
+      order: MEDIA_UPLOAD_ORDER,
+    });
   }
 
   /** Grava a mídia dentro da transação em curso. */

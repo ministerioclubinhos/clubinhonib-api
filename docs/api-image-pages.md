@@ -55,3 +55,8 @@ anonymous response. Authenticated sessions can read all gallery sections.
 `celebrators[]` segue a ordem das celebrações, exceto pelo nome de quem consulta, que vem primeiro quando ele celebrou (o mesmo vale em `GET /image-pages/:id/sections`). O estado "celebrei" é da conta (`celebratedByMe`); o app não guarda celebração no navegador.
 
 Publicações restritas à equipe (`public: false`) podem ser celebradas por qualquer conta ativa, que é quem as enxerga no feed.
+
+
+## Ordem das mídias
+
+`mediaItems[]` de cada seção vem na ordem de envio (`createdAt` com microssegundos, depois `id`). A primeira mídia é a capa no feed. A ordem vale para todas as leituras por alvo do `MediaItemRepository`.
