@@ -7,7 +7,6 @@ import {
 import { Injectable, Logger } from '@nestjs/common';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
-import { MediaItemEntity } from 'src/shared/media/media-item/media-item.entity';
 import { MediaTargetType } from 'src/shared/media/media-target-type.enum';
 import { ImageSectionRepository } from '../repository/image-section.repository';
 
@@ -34,30 +33,25 @@ export class ImageSectionDeleteService {
         );
       }
 
-      this.logger.debug(`🔍 Buscando mídias associadas à seção`);
-      const mediaItems: MediaItemEntity[] =
-        await this.mediaItemProcessor.findMediaItemsByTarget(
-          section.id,
-          MediaTargetType.ImagesPage,
-        );
+      // Linhas de mídia e seção saem na mesma transação; os arquivos só são
+      // descartados do S3 depois do commit. Antes, o S3 era apagado primeiro:
+      // se o DELETE falhasse, a publicação ficava com fotos quebradas.
+      const uploadedUrls = await this.sectionRepository.runInTransaction(
+        async (manager) => {
+          const urls =
+            await this.mediaItemProcessor.removeTargetUploadsInTransaction(
+              manager,
+              section.id,
+              MediaTargetType.ImagesPage,
+            );
+          await this.sectionRepository.removeInTransaction(manager, section);
+          return urls;
+        },
+      );
 
-      if (mediaItems.length > 0) {
-        this.logger.debug(
-          `🗑️ Iniciando remoção de ${mediaItems.length} mídias`,
-        );
-        await this.mediaItemProcessor.deleteMediaItems(
-          mediaItems,
-          (url: string) => this.awsS3Service.delete(url),
-        );
-      } else {
-        this.logger.debug(`ℹ️ Nenhuma mídia associada à seção encontrada`);
-      }
-
-      this.logger.debug(`🗑️ Removendo a seção do banco de dados`);
-      // A transação é aberta pelo repositório; aqui só se decide o que entra
-      // nela. O rollback acontece sozinho quando o bloco lança.
-      await this.sectionRepository.runInTransaction((manager) =>
-        this.sectionRepository.removeInTransaction(manager, section),
+      await this.mediaItemProcessor.discardUnreferencedUploads(
+        uploadedUrls,
+        (url: string) => this.awsS3Service.delete(url),
       );
 
       this.logger.debug(`✅ Seção removida com sucesso: ID=${id}`);

@@ -39,8 +39,8 @@ describe('ImageSectionDeleteService', () => {
     removeInTransaction: jest.fn(),
   };
   const mediaItemProcessor = {
-    findMediaItemsByTarget: jest.fn(),
-    deleteMediaItems: jest.fn(),
+    removeTargetUploadsInTransaction: jest.fn(),
+    discardUnreferencedUploads: jest.fn(),
   };
   const awsS3Service = { delete: jest.fn() };
 
@@ -61,21 +61,39 @@ describe('ImageSectionDeleteService', () => {
     service = moduleRef.get(ImageSectionDeleteService);
   });
 
-  it('remove as mídias e a seção', async () => {
+  it('remove mídias e seção na mesma transação e só então descarta do S3', async () => {
+    const order: string[] = [];
     sectionRepository.findById.mockResolvedValue(section);
-    mediaItemProcessor.findMediaItemsByTarget.mockResolvedValue([media]);
+    mediaItemProcessor.removeTargetUploadsInTransaction.mockImplementation(
+      () => {
+        order.push('mídias');
+        return Promise.resolve([media.url]);
+      },
+    );
+    sectionRepository.removeInTransaction.mockImplementation(() => {
+      order.push('seção');
+      return Promise.resolve();
+    });
+    mediaItemProcessor.discardUnreferencedUploads.mockImplementation(() => {
+      order.push('s3');
+      return Promise.resolve(1);
+    });
 
     await service.deleteSection('section-id');
 
-    expect(mediaItemProcessor.deleteMediaItems).toHaveBeenCalledWith(
-      [media],
-      expect.any(Function),
-    );
     expect(sectionRepository.runInTransaction).toHaveBeenCalledTimes(1);
+    expect(
+      mediaItemProcessor.removeTargetUploadsInTransaction,
+    ).toHaveBeenCalledWith(manager, 'section-id', MediaTargetType.ImagesPage);
     expect(sectionRepository.removeInTransaction).toHaveBeenCalledWith(
       manager,
       section,
     );
+    expect(mediaItemProcessor.discardUnreferencedUploads).toHaveBeenCalledWith(
+      [media.url],
+      expect.any(Function),
+    );
+    expect(order).toEqual(['mídias', 'seção', 's3']);
   });
 
   it('não remove nada quando a seção não existe', async () => {
@@ -85,17 +103,25 @@ describe('ImageSectionDeleteService', () => {
       AppNotFoundException,
     );
 
-    expect(mediaItemProcessor.deleteMediaItems).not.toHaveBeenCalled();
-    expect(sectionRepository.removeInTransaction).not.toHaveBeenCalled();
+    expect(sectionRepository.runInTransaction).not.toHaveBeenCalled();
+    expect(
+      mediaItemProcessor.discardUnreferencedUploads,
+    ).not.toHaveBeenCalled();
   });
 
-  it('não deixa a seção órfã quando a remoção da mídia falha', async () => {
+  it('não apaga arquivo do S3 quando a transação falha', async () => {
     sectionRepository.findById.mockResolvedValue(section);
-    mediaItemProcessor.findMediaItemsByTarget.mockResolvedValue([media]);
-    mediaItemProcessor.deleteMediaItems.mockRejectedValue(new Error('S3 fora'));
+    mediaItemProcessor.removeTargetUploadsInTransaction.mockResolvedValue([
+      media.url,
+    ]);
+    sectionRepository.removeInTransaction.mockRejectedValue(
+      new Error('banco fora'),
+    );
 
     await expect(service.deleteSection('section-id')).rejects.toThrow();
 
-    expect(sectionRepository.removeInTransaction).not.toHaveBeenCalled();
+    expect(
+      mediaItemProcessor.discardUnreferencedUploads,
+    ).not.toHaveBeenCalled();
   });
 });
