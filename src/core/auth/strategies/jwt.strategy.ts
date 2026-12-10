@@ -2,6 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
+import { GetUsersService } from 'src/core/user/services/get-user.service';
+import {
+  AppForbiddenException,
+  AppNotFoundException,
+  AppUnauthorizedException,
+  ErrorCode,
+} from 'src/shared/exceptions';
 
 interface JwtPayload {
   sub: string;
@@ -11,11 +18,30 @@ interface JwtPayload {
   name?: string;
 }
 
+/** Usuário autenticado que os guards e controllers recebem em `request.user`. */
+export interface JwtAuthenticatedUser {
+  userId: string;
+  email: string;
+  role: string;
+  name?: string;
+}
+
+/**
+ * Valida o token e confere a conta no banco a cada requisição.
+ *
+ * O token de acesso vale dias: confiar só nas claims deixava uma conta
+ * desativada (ou rebaixada) operando com o papel antigo até ele vencer.
+ * Por isso `active` e `role` vêm sempre do banco: conta desativada recebe
+ * `403 USER_INACTIVE` na hora, e conta removida, `401`.
+ */
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   private readonly logger = new Logger(JwtStrategy.name);
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    configService: ConfigService,
+    private readonly users: GetUsersService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -23,13 +49,34 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  validate(payload: JwtPayload) {
-    const { sub: userId, email, role, name } = payload;
+  async validate(payload: JwtPayload): Promise<JwtAuthenticatedUser> {
+    const user = await this.users
+      .findOne(payload.sub)
+      .catch((error: unknown) => {
+        if (error instanceof AppNotFoundException)
+          throw new AppUnauthorizedException(
+            ErrorCode.TOKEN_INVALID,
+            'Sessão inválida. Entre novamente.',
+          );
+        throw error;
+      });
 
-    if (!role) {
-      this.logger.warn(`Missing role in JWT payload (userId: ${userId})`);
-    }
+    if (!user.active)
+      throw new AppForbiddenException(
+        ErrorCode.USER_INACTIVE,
+        'Sua conta está desativada.',
+      );
 
-    return { userId, email, role, name };
+    if ((user.role as string) !== payload.role)
+      this.logger.debug(
+        `Papel do token difere do banco (userId: ${user.id}); vale o do banco`,
+      );
+
+    return {
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name,
+    };
   }
 }

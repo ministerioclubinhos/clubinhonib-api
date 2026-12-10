@@ -4,6 +4,17 @@ The **Auth Module** handles user authentication, registration, password recovery
 
 **Base URL**: `/auth`
 
+### Protected routes: the account is checked on every request
+
+`JwtAuthGuard` validates the access token **and** reloads the account
+(`JwtStrategy.validate`). Access tokens last days (`JWT_EXPIRES_IN`), so the
+claims alone would let a deactivated or demoted account keep its old powers:
+
+- deactivated account (`active = false`) → `403 USER_INACTIVE` (`USER_2004`), immediately;
+- removed account → `401 TOKEN_INVALID`;
+- `request.user.role` is the **current** role from the database, so
+  `AdminRoleGuard` and the other guards never trust a stale role claim.
+
 ---
 
 ## 1. Login User
