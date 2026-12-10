@@ -241,7 +241,8 @@ describe('ImagePageGetService', () => {
       expect(celebrations.findBySections).toHaveBeenCalledWith(['s1']);
       expect(result.sections[0]).toMatchObject({
         celebrationCount: 2,
-        celebrators: ['Ana', 'Eu'],
+        // Quem consulta vem primeiro quando celebrou.
+        celebrators: ['Eu', 'Ana'],
         celebratedByMe: true,
       });
     });

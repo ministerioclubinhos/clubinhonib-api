@@ -52,4 +52,6 @@ anonymous response. Authenticated sessions can read all gallery sections.
 | Autor celebrando a própria publicação | `200` com `ownPublication: true`; nada é gravado |
 | Demais usuários | alterna `(sectionId, userId)` e devolve `celebrated`, `celebrationCount`, `celebrators[]` |
 
+`celebrators[]` segue a ordem das celebrações, exceto pelo nome de quem consulta, que vem primeiro quando ele celebrou (o mesmo vale em `GET /image-pages/:id/sections`). O estado "celebrei" é da conta (`celebratedByMe`); o app não guarda celebração no navegador.
+
 Publicações restritas à equipe (`public: false`) podem ser celebradas por qualquer conta ativa, que é quem as enxerga no feed.

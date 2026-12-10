@@ -13,6 +13,7 @@ import {
   groupMediaBySection,
   parseAndValidatePayload,
   planSectionSync,
+  summarizeCelebrations,
 } from './utils';
 
 const section = (id: string): ImageSectionEntity =>
@@ -284,5 +285,37 @@ describe('assertNewUploadsHaveFiles', () => {
     expect(() =>
       assertNewUploadsHaveFiles([upload({ uploadType: UploadType.LINK })], {}),
     ).not.toThrow();
+  });
+});
+
+describe('summarizeCelebrations', () => {
+  const rows = [
+    { sectionId: 's1', userId: 'eu', userName: 'Eu Mesmo' },
+    { sectionId: 's1', userId: 'ana', userName: 'Ana' },
+    { sectionId: 's1', userId: 'bia', userName: 'Bia' },
+    { sectionId: 's2', userId: 'ana', userName: 'Ana' },
+  ];
+
+  it('mantém a ordem de chegada para quem não celebrou', () => {
+    const summary = summarizeCelebrations(rows, 'outro');
+    expect(summary.get('s1')).toEqual({
+      count: 3,
+      names: ['Eu Mesmo', 'Ana', 'Bia'],
+      celebratedByMe: false,
+    });
+  });
+
+  it('põe quem consulta em primeiro quando celebrou', () => {
+    const late = [rows[1], rows[2], rows[0]];
+    expect(summarizeCelebrations(late, 'eu').get('s1')).toEqual({
+      count: 3,
+      names: ['Eu Mesmo', 'Ana', 'Bia'],
+      celebratedByMe: true,
+    });
+    expect(summarizeCelebrations(rows, 'eu').get('s2')).toEqual({
+      count: 1,
+      names: ['Ana'],
+      celebratedByMe: false,
+    });
   });
 });

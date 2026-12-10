@@ -86,7 +86,11 @@ export function parseAndValidatePayload<T extends object>(
   );
 }
 
-/** Agrupa as celebrações por seção, preservando a ordem de chegada. */
+/**
+ * Agrupa as celebrações por seção, na ordem de chegada — exceto o nome de quem
+ * consulta, que vai para o início quando ele celebrou. Assim o resumo da tela
+ * ("Você e Ana celebraram") não repete a própria pessoa.
+ */
 export function summarizeCelebrations(
   rows: CelebrationRow[],
   currentUserId: string | null,
@@ -99,9 +103,12 @@ export function summarizeCelebrations(
       celebratedByMe: false,
     };
     summary.count++;
-    summary.names.push(row.userName);
-    if (currentUserId && row.userId === currentUserId)
+    if (currentUserId && row.userId === currentUserId) {
       summary.celebratedByMe = true;
+      summary.names.unshift(row.userName);
+    } else {
+      summary.names.push(row.userName);
+    }
     bySection.set(row.sectionId, summary);
   }
   return bySection;

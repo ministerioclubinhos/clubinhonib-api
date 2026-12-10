@@ -67,7 +67,8 @@ describe('UpdateImageSectionCelebrationService', () => {
     await expect(service.toggle('p1', 's1', 'u1')).resolves.toEqual({
       celebrated: true,
       celebrationCount: 2,
-      celebrators: ['Ana', 'Bia'],
+      // u1 (Bia) celebrou: vem primeiro na resposta para ela.
+      celebrators: ['Bia', 'Ana'],
     });
     expect(repository.toggle).toHaveBeenCalledWith('s1', 'u1');
   });
