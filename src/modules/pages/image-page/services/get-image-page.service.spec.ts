@@ -153,7 +153,9 @@ describe('ImagePageGetService', () => {
       await expect(service.findOne('privada', false)).rejects.toBeInstanceOf(
         AppNotFoundException,
       );
-      expect(mediaItemProcessor.findManyMediaItemsByTargets).not.toHaveBeenCalled();
+      expect(
+        mediaItemProcessor.findManyMediaItemsByTargets,
+      ).not.toHaveBeenCalled();
       await expect(service.findOne('privada', true)).resolves.toMatchObject({
         id: 'privada',
       });
@@ -168,10 +170,9 @@ describe('ImagePageGetService', () => {
 
       const visitor = await service.findOne('a', false);
       expect(visitor.sections.map((section) => section.id)).toEqual(['public']);
-      expect(mediaItemProcessor.findManyMediaItemsByTargets).toHaveBeenCalledWith(
-        ['public'],
-        'ImagesPage',
-      );
+      expect(
+        mediaItemProcessor.findManyMediaItemsByTargets,
+      ).toHaveBeenCalledWith(['public'], 'ImagesPage');
       const authenticated = await service.findOne('a', true);
       expect(authenticated.sections.map((section) => section.id)).toEqual([
         'public',

@@ -79,7 +79,9 @@ export class SyncPlayEntriesService {
     manager: EntityManager,
   ): Promise<string[]> {
     const entries = await this.repo.findByPage(videosPageId, manager);
-    return entries.flatMap(({ thumbnailUrl }) => (thumbnailUrl ? [thumbnailUrl] : []));
+    return entries.flatMap(({ thumbnailUrl }) =>
+      thumbnailUrl ? [thumbnailUrl] : [],
+    );
   }
 
   /**

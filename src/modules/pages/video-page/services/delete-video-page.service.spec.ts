@@ -106,9 +106,12 @@ describe('DeleteVideosPageService', () => {
       'page-id',
     );
     expect(play.galleryThumbnails.mock.invocationCallOrder[0]).toBeLessThan(
-      mediaItemProcessor.deleteMediaItemsByTargetInTransaction.mock.invocationCallOrder[0],
+      mediaItemProcessor.deleteMediaItemsByTargetInTransaction.mock
+        .invocationCallOrder[0],
     );
-    expect(deleteRouteService.removePageRoute.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(
+      deleteRouteService.removePageRoute.mock.invocationCallOrder[0],
+    ).toBeLessThan(
       mediaItemProcessor.discardUnreferencedUploads.mock.invocationCallOrder[0],
     );
   });
