@@ -19,7 +19,29 @@ env:
   STACK_TAG: super-stack-prod
 
 jobs:
+  tests:
+    name: Testes (gate do deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        env:
+          JWT_SECRET: ci-test-jwt-secret-not-for-production
+          JWT_EXPIRES_IN: 1h
+          JWT_REFRESH_SECRET: ci-test-jwt-refresh-not-for-production
+        run: npm test
+
   deploy:
+    needs: tests
     name: Build ARM64 and Deploy to EC2
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -33,11 +55,6 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::614946928663:role/super-stack-prod-deploy-clubinho
           aws-region: ${{ env.AWS_REGION }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
