@@ -1,0 +1,40 @@
+# CI separado por responsabilidade (antes: "Code Quality" juntava lint+prettier
+# num job so e o "Build Clubinho API" so rodava testes). Sem deploy e sem e2e:
+# o deploy de producao continua em deploy-prod.yml, intocado.
+name: TypeCheck
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: TypeCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Sem script proprio no package.json: tsc direto no tsconfig.json (cobre
+      # src, test e scripts/*.ts; o tsconfig.build.json excluiria test/spec).
+      - name: Run TypeScript compiler (no emit)
+        run: npx tsc --noEmit

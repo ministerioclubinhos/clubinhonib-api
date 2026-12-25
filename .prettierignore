@@ -1,0 +1,7 @@
+# Migrations saem do `typeorm migration:generate` e nao podem ser editadas
+# (AI_DATABASE_CHANGE_REQUIREMENTS.md) — o eslint.config.mjs ja as ignora pelo
+# mesmo motivo. Sem isto, o `prettier --check` do CI ficava vermelho para
+# sempre (19/19 arquivos fora do padrao eram migrations) e o `npm run format`
+# (--write) reformaria arquivos gerados. Fora das migrations, src/ ja esta
+# formatado: nenhum arquivo foi reformatado para este check passar.
+src/database/migrations/
