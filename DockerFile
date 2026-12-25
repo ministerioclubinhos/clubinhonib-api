@@ -1,5 +1,7 @@
+# Build nativo (sem QEMU): builder/dependencies rodam na plataforma do runner;
+# dependencias de producao sao instaladas para linux/arm64/musl (sharp nativo).
 # Stage 1: Build
-FROM node:22-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:22-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 # Instalamos todas as dependências (incluindo devDependencies para o build)
@@ -8,11 +10,11 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Dependencies pruning
-FROM node:22-alpine AS dependencies
+FROM --platform=$BUILDPLATFORM node:22-alpine AS dependencies
 WORKDIR /app
 COPY package*.json ./
 # Instalamos apenas as dependências de produção para a imagem final
-RUN npm ci --only=production
+RUN npm ci --omit=dev --os=linux --cpu=arm64 --libc=musl
 
 # Stage 3: Final Image
 FROM node:22-alpine
