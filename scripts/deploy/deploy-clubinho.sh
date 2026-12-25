@@ -127,8 +127,10 @@ for _ in $(seq 1 12); do
 done
 [ "$FLAGS" -ge "$MIN_FLAGS" ] || fail "só $FLAGS flags semeadas (esperado >= $MIN_FLAGS)"
 EMAIL_ON=$(sql "select group_concat(\`key\`) from feature_flags where \`key\` like 'email\\_%' and enabled = 1")
-[ "$EMAIL_ON" = "email_password_recovery" ] \
-  || fail "flags de e-mail ligadas: '${EMAIL_ON:-nenhuma}' (esperado só email_password_recovery)"
+case "$EMAIL_ON" in
+  "email_password_recovery,email_password_changed" | "email_password_changed,email_password_recovery") ;;
+  *) fail "flags de e-mail ligadas: '${EMAIL_ON:-nenhuma}' (esperado email_password_recovery,email_password_changed)" ;;
+esac
 echo "flags: $FLAGS no banco; e-mail ligado: $EMAIL_ON"
 
 docker inspect "$CONTAINER" --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' | grep -q cache-net \
