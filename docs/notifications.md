@@ -29,11 +29,14 @@ permission never disables an e-mail, and an e-mail flag never hides the center.
 | `GET /notifications/me/summary` | — | `NotificationSummaryDto` |
 | `GET /notifications/me` | `page` (≥1, default 1), `limit` (1..50, default 10), `status` (`all`\|`unread`, default `all`), `type` (`FEED_COMMENT_REJECTED`, optional) | `Paginated<NotificationDto>` + `unreadCount` |
 | `GET /notifications/me/:id` | UUID | `NotificationDetailDto` |
-| `PATCH /notifications/me/:id/read` | UUID | `NotificationDto` (idempotent; keeps first `readAt`) |
-| `PATCH /notifications/me/read-all` | no body | `{ updatedCount, summary }` |
+| `PATCH /notifications/me/:id/read` | UUID, empty body | `NotificationDto` (idempotent; keeps first `readAt`) |
+| `PATCH /notifications/me/read-all` | empty body | `{ updatedCount, summary }` |
 
 `read-all` is registered before the `:id` routes. Unknown query fields are
-rejected by the global `ValidationPipe` (`forbidNonWhitelisted`).
+rejected by the global `ValidationPipe` (`forbidNonWhitelisted`), and so are
+any fields in the read bodies (`NotificationReadBodyDto` is empty on purpose:
+the recipient and the bulk-read scope never come from the client). An absent
+body or `{}` is accepted.
 
 ### Contracts
 

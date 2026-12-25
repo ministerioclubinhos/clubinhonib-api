@@ -1,3 +1,4 @@
+import { ValidationPipe } from '@nestjs/common';
 import { UserRole } from 'src/core/auth/auth.types';
 import { FeatureFlagKeys } from 'src/core/feature-flags/enums/feature-flag-keys.enum';
 import { GetFeatureFlagsService } from 'src/core/feature-flags/services/get-feature-flags.service';
@@ -14,6 +15,7 @@ import {
   NotificationTargetKind,
   NotificationType,
 } from './types';
+import { NotificationReadBodyDto } from './dto/notification-read-body.dto';
 import { QueryNotificationsDto } from './dto/query-notifications.dto';
 import { buildRevision, fromFeedSummary } from './utils';
 import {
@@ -259,11 +261,65 @@ describe('Notifications controller', () => {
     expect(await controller.summary(request)).toBe('summary');
     expect(await controller.list(listQuery, request)).toBe('list');
     expect(await controller.detail('notice', request)).toBe('detail');
-    expect(await controller.read('notice', request)).toBe('read');
-    expect(await controller.readAll(request)).toBe('all');
+    expect(await controller.read('notice', {}, request)).toBe('read');
+    expect(await controller.readAll({}, request)).toBe('all');
     expect(getService.list).toHaveBeenCalledWith(listQuery, 'owner');
     expect(getService.detail).toHaveBeenCalledWith('notice', 'owner');
     expect(updateService.markRead).toHaveBeenCalledWith('notice', 'owner');
     expect(updateService.markAllRead).toHaveBeenCalledWith('owner');
   });
+});
+
+describe('Notification HTTP contracts', () => {
+  /* Mesmo pipe global de `main.ts`. */
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    transform: true,
+    forbidNonWhitelisted: true,
+  });
+  const transformQuery = (query: unknown) =>
+    pipe.transform(query, { type: 'query', metatype: QueryNotificationsDto });
+  const transformBody = (body: unknown) =>
+    pipe.transform(body, { type: 'body', metatype: NotificationReadBodyDto });
+
+  it('applies the documented pagination and filter defaults', async () => {
+    await expect(transformQuery({})).resolves.toMatchObject({
+      page: 1,
+      limit: 10,
+      status: NotificationStatusFilter.ALL,
+    });
+    await expect(
+      transformQuery({ page: '2', limit: '50', status: 'unread' }),
+    ).resolves.toMatchObject({
+      page: 2,
+      limit: 50,
+      status: NotificationStatusFilter.UNREAD,
+    });
+  });
+
+  it.each([
+    { page: '0' },
+    { page: 'x' },
+    { limit: '0' },
+    { limit: '51' },
+    { status: 'read' },
+    { type: 'OTHER' },
+    { recipientId: 'someone-else' },
+  ])('rejects invalid or client-controlled query %j', async (query) => {
+    await expect(transformQuery(query)).rejects.toThrow();
+  });
+
+  it('accepts the empty read body the frontend sends', async () => {
+    await expect(transformBody(undefined)).resolves.toBeDefined();
+    await expect(transformBody({})).resolves.toBeInstanceOf(
+      NotificationReadBodyDto,
+    );
+  });
+
+  it.each(['recipientId', 'ids', 'userId', 'before'])(
+    'rejects client-controlled %s in the read body instead of ignoring it',
+    async (field) => {
+      await expect(transformBody({ [field]: 'injected' })).rejects.toThrow();
+    },
+  );
 });
