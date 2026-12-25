@@ -1,0 +1,43 @@
+# CI separado por responsabilidade (antes: "Code Quality" juntava lint+prettier
+# num job so e o "Build Clubinho API" so rodava testes). Sem deploy e sem e2e:
+# o deploy de producao continua em deploy-prod.yml, intocado.
+# Outra metade do antigo "Code Quality": o --check falhava em 19 arquivos,
+# todos em src/database/migrations/ (gerados, nao editaveis). Ver .prettierignore.
+name: Prettier
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  prettier:
+    name: Prettier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Mesmo comando do antigo "Code Quality". Nao usa `npm run format`
+      # (--write reformata o repo); aqui e so --check. As migrations saem via
+      # .prettierignore, igual ao ignore que o eslint.config.mjs ja tinha.
+      - name: Check formatting (Prettier)
+        run: npx prettier --check "src/**/*.ts"
