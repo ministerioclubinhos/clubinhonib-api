@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { UserRole } from 'src/core/auth/auth.types';
 import { AppNotFoundException, ErrorCode } from 'src/shared/exceptions';
 import { PhotoCommentDeletedDto } from '../dto/photo-comment-response.dto';
@@ -7,6 +9,7 @@ import { GetFeedPhotoCommentsService } from './get-feed-photo-comments.service';
 
 @Injectable()
 export class DeleteFeedPhotoCommentService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   constructor(
     private readonly repository: FeedPhotoCommentsRepository,
     private readonly get: GetFeedPhotoCommentsService,
@@ -26,6 +29,7 @@ export class DeleteFeedPhotoCommentService {
       );
     await this.get.requirePhoto(comment.mediaId, actor);
     await this.repository.delete(id);
+    await this.inbox?.close(Notice.FEED_COMMENT_PENDING, id);
     return { message: 'Comentário excluído.' };
   }
 }

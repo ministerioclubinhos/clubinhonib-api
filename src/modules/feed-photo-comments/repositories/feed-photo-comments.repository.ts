@@ -1,3 +1,4 @@
+import { queuePush } from 'src/modules/notifications/push/push.repository';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
@@ -209,7 +210,10 @@ export class FeedPhotoCommentsRepository {
       if (result.affected !== 1) return false;
       if (notification) {
         const notices = manager.getRepository(PhotoCommentNotificationEntity);
-        await notices.save(notices.create({ ...notification, readAt: null }));
+        const notice = await notices.save(
+          notices.create({ ...notification, readAt: null }),
+        );
+        await queuePush(manager, notification.recipientId, notice.id);
       }
       return true;
     });

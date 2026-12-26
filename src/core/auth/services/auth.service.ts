@@ -1,3 +1,5 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import {
   Injectable,
   Logger,
@@ -49,6 +51,7 @@ import {
 
 @Injectable()
 export class AuthService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(AuthService.name);
   private readonly googleClient: OAuth2Client;
 
@@ -374,6 +377,12 @@ export class AuthService {
       role: data.role,
     });
 
+    if (!user.active)
+      await this.inbox?.publish({
+        type: Notice.USER_REGISTRATION_PENDING,
+        key: user.id,
+        actorId: null,
+      });
     const emailVerification =
       await this.emailVerificationService.sendIfPending(user);
 
@@ -407,6 +416,11 @@ export class AuthService {
     const emailVerification =
       await this.emailVerificationService.sendIfPending(user);
 
+    await this.inbox?.publish({
+      type: Notice.USER_REGISTRATION_PENDING,
+      key: user.id,
+      actorId: null,
+    });
     await this.notificationService.notifyNewUserRegistration(user, 'normal');
 
     return {

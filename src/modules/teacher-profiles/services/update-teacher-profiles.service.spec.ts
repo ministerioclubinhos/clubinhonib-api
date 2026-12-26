@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 
 import { AccessContext, UserRole } from 'src/core/auth/auth.types';
@@ -5,6 +6,8 @@ import { AppForbiddenException } from 'src/shared/exceptions';
 
 import { TeacherProfilesRepository } from '../repositories/teacher-profiles.repository';
 import { UpdateTeacherProfilesService } from './update-teacher-profiles.service';
+
+const inbox = { publish: jest.fn(), close: jest.fn() };
 
 describe('UpdateTeacherProfilesService', () => {
   const repo = {
@@ -26,6 +29,7 @@ describe('UpdateTeacherProfilesService', () => {
   const buildService = async (): Promise<UpdateTeacherProfilesService> => {
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         UpdateTeacherProfilesService,
         { provide: TeacherProfilesRepository, useValue: repo },
       ],

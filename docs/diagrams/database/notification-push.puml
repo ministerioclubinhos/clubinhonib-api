@@ -1,0 +1,30 @@
+@startuml
+title Web Push - per browser subscription and transactional outbox
+entity users
+entity feed_photo_comment_notifications
+entity inbox_notifications {
+ * id : UUID
+ * recipientId, type, eventKey : unique triple
+ requiredRole, clubId, targetId, stage
+ detail, silent, readAt
+}
+users ||--o{ inbox_notifications : cascade
+entity push_subscriptions {
+ * id : UUID
+ * userId : FK
+ * endpointHash : unique
+ endpoint, auth, p256dh, applicationKey
+ expiresAt, createdAt, updatedAt
+}
+entity push_deliveries {
+ * id : UUID
+ noticeId, subscriptionId : unique pair
+ inboxId, subscriptionId : unique pair
+ state, attempts, nextAttempt
+ createdAt, updatedAt
+}
+users ||--o{ push_subscriptions : cascade
+push_subscriptions ||--o{ push_deliveries : cascade
+inbox_notifications |o--o{ push_deliveries : cascade
+feed_photo_comment_notifications |o--o{ push_deliveries : cascade
+@enduml

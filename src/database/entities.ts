@@ -1,3 +1,8 @@
+import { InboxNotificationEntity } from 'src/modules/notifications/inbox.entity';
+import {
+  PushDeliveryEntity,
+  PushSubscriptionEntity,
+} from 'src/modules/notifications/push/push.entity';
 import { FeedPhotoCommentEntity } from 'src/modules/feed-photo-comments/entities/feed-photo-comment.entity';
 import { PhotoCommentNotificationEntity } from 'src/modules/feed-photo-comments/entities/photo-comment-notification.entity';
 import { MeditationEntity } from 'src/modules/meditations/entities/meditation.entity';
@@ -62,6 +67,9 @@ import { IdeasSectionAiPublicationChoiceEntity } from 'src/modules/pages/ideas-s
 export const DATABASE_ENTITIES = [
   FeedPhotoCommentEntity,
   PhotoCommentNotificationEntity,
+  InboxNotificationEntity,
+  PushDeliveryEntity,
+  PushSubscriptionEntity,
   EventEntity,
   ImagePageEntity,
   ImageSectionEntity,

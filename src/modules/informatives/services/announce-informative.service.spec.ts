@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 
 import { GetUsersService } from 'src/core/user/services/get-user.service';
@@ -17,6 +18,8 @@ const informative = (path?: string): InformativeEntity =>
     description: 'Inscrições abertas até sexta.',
     route: path ? { path } : null,
   }) as InformativeEntity;
+
+const inbox = { publish: jest.fn(), close: jest.fn() };
 
 describe('AnnounceInformativeService', () => {
   const emailService = { sendInformativePublished: jest.fn() };
@@ -42,6 +45,7 @@ describe('AnnounceInformativeService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         AnnounceInformativeService,
         { provide: EmailService, useValue: emailService },
         { provide: GetUsersService, useValue: getUsersService },

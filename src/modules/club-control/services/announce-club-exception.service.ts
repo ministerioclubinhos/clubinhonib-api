@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { GetUsersService } from 'src/core/user/services/get-user.service';
 import { EmailService } from 'src/shared/email';
@@ -18,6 +20,7 @@ import { ClubExceptionEntity } from '../entities/club-exception.entity';
  */
 @Injectable()
 export class AnnounceClubExceptionService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(AnnounceClubExceptionService.name);
 
   constructor(
@@ -43,6 +46,12 @@ export class AnnounceClubExceptionService {
       return;
     }
 
+    await this.inbox?.publish({
+      type: Notice.CLUB_DAY_CANCELLED,
+      key: exception.id + ':' + exception.updatedAt?.getTime(),
+      targetId: exception.id,
+      detail: String(exception.exceptionDate),
+    });
     const recipients = await this.getUsersService.findActiveRecipients();
 
     await this.emailService.sendClubDayCancelled(recipients, {

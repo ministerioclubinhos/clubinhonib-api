@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { CreateIdeaSnapshotService } from '../../ideas-section-ai/services/create-idea-snapshot.service';
 import { CreateIdeaAiEnhancementService } from '../../ideas-section-ai/services/create-idea-ai-enhancement.service';
 import { Test } from '@nestjs/testing';
@@ -43,6 +44,8 @@ const dto: CreateIdeasSectionDto = {
   ],
 };
 
+const inbox = { publish: jest.fn(), close: jest.fn() };
+
 describe('CreateIdeasSectionService', () => {
   const manager = {} as EntityManager;
   // A transação é aberta pelo repositório: o caso de uso entrega o bloco de
@@ -75,6 +78,7 @@ describe('CreateIdeasSectionService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         {
           provide: CreateIdeaSnapshotService,
           useValue: snapshots,

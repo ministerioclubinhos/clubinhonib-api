@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import {
   AppConflictException,
   AppNotFoundException,
@@ -28,6 +30,7 @@ import {
 /** Decisão do administrador: aprovar (publica numa galeria) ou reprovar. */
 @Injectable()
 export class ReviewPlaySubmissionService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(ReviewPlaySubmissionService.name);
 
   constructor(
@@ -109,7 +112,19 @@ export class ReviewPlaySubmissionService {
       submission.reviewedAt = new Date();
       submission.rejectionReason = null;
       submission.mediaItemId = media.id;
-      return this.repo.save(submission, manager);
+      const reviewed = await this.repo.save(submission, manager);
+      await this.inbox?.close(Notice.PLAY_SUBMISSION_PENDING, id, manager);
+      await this.inbox?.publish(
+        {
+          type: Notice.PLAY_SUBMISSION_APPROVED,
+          key: id,
+          userId: submission.submittedById,
+          targetId: media.id,
+          actorId: adminId,
+        },
+        manager,
+      );
+      return reviewed;
     });
 
     this.logger.log(`Envio aprovado. ID=${id} galeria=${gallery.id}`);
@@ -136,6 +151,14 @@ export class ReviewPlaySubmissionService {
     }
     const saved = await this.repo.save(submission);
 
+    await this.inbox?.close(Notice.PLAY_SUBMISSION_PENDING, id);
+    await this.inbox?.publish({
+      type: Notice.PLAY_SUBMISSION_REJECTED,
+      key: id,
+      userId: saved.submittedById,
+      actorId: adminId,
+      detail: [saved.title, saved.rejectionReason].filter(Boolean).join(' — '),
+    });
     await this.cleanup.discardFiles(files);
     this.logger.log(`Envio reprovado. ID=${id}`);
     return toSubmissionResponse(saved, true);

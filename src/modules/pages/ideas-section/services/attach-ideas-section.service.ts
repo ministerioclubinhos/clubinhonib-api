@@ -1,5 +1,7 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { UpdateIdeaAiPublicationService } from '../../ideas-section-ai/services/update-idea-ai-publication.service';
-import { Injectable, Logger } from '@nestjs/common';
 import {
   AppBusinessException,
   AppInternalException,
@@ -31,6 +33,7 @@ import { IdeasSectionMediaService } from './ideas-section-media.service';
  */
 @Injectable()
 export class AttachIdeasSectionService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(AttachIdeasSectionService.name);
 
   constructor(
@@ -127,6 +130,7 @@ export class AttachIdeasSectionService {
             existing.title,
           );
 
+          await this.inbox?.close(Notice.IDEA_PENDING, existing.id, manager);
           return { saved: section, page: ideasPage, processedMedia: media };
         });
 

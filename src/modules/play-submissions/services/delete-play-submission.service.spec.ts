@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 import {
   AppConflictException,
@@ -7,6 +8,8 @@ import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { PlaySubmissionRepository } from '../repositories/play-submission.repository';
 import { PlaySubmissionStatus } from '../enums/play-submission-status.enum';
 import { DeletePlaySubmissionService } from './delete-play-submission.service';
+
+const inbox = { publish: jest.fn(), close: jest.fn() };
 
 describe('DeletePlaySubmissionService', () => {
   const repo = { findById: jest.fn(), remove: jest.fn() };
@@ -28,6 +31,7 @@ describe('DeletePlaySubmissionService', () => {
     repo.findById.mockResolvedValue(own());
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         DeletePlaySubmissionService,
         { provide: PlaySubmissionRepository, useValue: repo },
         { provide: AwsS3Service, useValue: s3 },

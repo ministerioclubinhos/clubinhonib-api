@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { CommentsRepository } from '../repositories/comments.repository';
 import { UpdateCommentDto } from '../dto/update-comment.dto';
@@ -8,6 +10,7 @@ import { GetCommentsService } from './get-comments.service';
 
 @Injectable()
 export class UpdateCommentService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(UpdateCommentService.name);
 
   constructor(
@@ -28,6 +31,7 @@ export class UpdateCommentService {
     const saved = await this.commentsRepository.save(comment);
     this.logger.log(`Comentário atualizado. ID=${id}`);
 
+    if (saved.published) await this.inbox?.close(Notice.COMMENT_RECEIVED, id);
     return toCommentResponse(saved);
   }
 
@@ -50,6 +54,7 @@ export class UpdateCommentService {
       `Comentário ${published ? 'publicado' : 'despublicado'}. ID=${id}`,
     );
 
+    if (saved.published) await this.inbox?.close(Notice.COMMENT_RECEIVED, id);
     return toCommentResponse(saved);
   }
 }

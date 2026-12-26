@@ -1,3 +1,5 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { UserRole } from 'src/core/auth/auth.types';
@@ -24,6 +26,7 @@ import {
 /** Shared write-side helpers of the studio: aggregate status, downstream invalidation, S3 cleanup and the workflow audit trail. */
 @Injectable()
 export class LessonStudioSupportService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(LessonStudioSupportService.name);
 
   constructor(
@@ -57,7 +60,7 @@ export class LessonStudioSupportService {
     input: LessonReviewEventInput,
     manager: EntityManager,
   ): Promise<void> {
-    await this.repo.insertReviewEvent(
+    const recorded = await this.repo.insertReviewEvent(
       {
         lessonId: input.lessonId,
         action: input.action,
@@ -76,6 +79,18 @@ export class LessonStudioSupportService {
       },
       manager,
     );
+    const type = reviewNotification(input.action);
+    if (type && recorded)
+      await this.inbox?.publish(
+        {
+          type,
+          key: recorded.id,
+          actorId: input.actorId,
+          targetId: input.lessonId,
+          stage: input.stageType,
+        },
+        manager,
+      );
   }
 
   /** Recomputes and persists the aggregate status from the stages in memory. */
@@ -206,5 +221,20 @@ export class LessonStudioSupportService {
         (details.weekMaterialId ? ` material=${details.weekMaterialId}` : '') +
         (details.commentId ? ` comentário=${details.commentId}` : ''),
     );
+  }
+}
+
+function reviewNotification(action: LessonWorkflowAction) {
+  switch (action) {
+    case LessonWorkflowAction.SUBMIT_PACKAGE:
+      return Notice.LESSON_SUBMITTED_FOR_REVIEW;
+    case LessonWorkflowAction.APPROVE_STAGE:
+      return Notice.LESSON_STAGE_APPROVED;
+    case LessonWorkflowAction.REQUEST_CHANGES:
+      return Notice.LESSON_CHANGES_REQUESTED;
+    case LessonWorkflowAction.PUBLISH:
+      return Notice.LESSON_PUBLISHED;
+    default:
+      return null;
   }
 }

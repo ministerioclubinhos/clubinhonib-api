@@ -24,6 +24,7 @@
     "test:all": "node scripts/run-all-testes.js",
     "populate": "node scripts/run-all-testes.js",
     "seed:weekly-summary": "node scripts/seed-weekly-summary-demo.js",
+    "seed:notifications": "node scripts/seed-notifications-demo.js",
     "automation:seed-superuser": "node scripts/automations/bootstrap/seed-superuser.js",
     "seed:dev-users": "node scripts/automations/bootstrap/seed-superuser.js",
     "seed:users": "node scripts/automations/bootstrap/seed-superuser.js",
@@ -60,6 +61,7 @@
     "docx": "^9.7.1",
     "google-auth-library": "^10.2.0",
     "ioredis": "^5.11.1",
+    "ipaddr.js": "^2.5.0",
     "multer": "^1.4.5-lts.1",
     "mysql2": "^3.12.0",
     "nodemailer": "^9.1.1",
@@ -70,7 +72,8 @@
     "rxjs": "^7.8.1",
     "sharp": "^0.35.5",
     "twilio": "^5.5.1",
-    "typeorm": "^0.3.21"
+    "typeorm": "^0.3.21",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -88,6 +91,7 @@
     "@types/nodemailer": "^8.0.1",
     "@types/passport-jwt": "^4.0.1",
     "@types/supertest": "^6.0.2",
+    "@types/web-push": "^3.6.4",
     "cross-env": "^10.1.0",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",

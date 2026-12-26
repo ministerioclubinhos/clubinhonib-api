@@ -1,10 +1,12 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import {
   AppNotFoundException,
   AppInternalException,
   ErrorCode,
   logRequestFailure,
 } from 'src/shared/exceptions';
-import { Injectable, Logger } from '@nestjs/common';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
 import { MediaTargetType } from 'src/shared/media/media-target-type.enum';
@@ -12,6 +14,7 @@ import { ImageSectionRepository } from '../repository/image-section.repository';
 
 @Injectable()
 export class ImageSectionDeleteService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(ImageSectionDeleteService.name);
 
   constructor(
@@ -43,6 +46,16 @@ export class ImageSectionDeleteService {
               manager,
               section.id,
               MediaTargetType.ImagesPage,
+            );
+          await this.inbox?.close(Notice.FEED_PHOTO_PENDING, id, manager);
+          if (!section.page && section.author?.id)
+            await this.inbox?.publish(
+              {
+                type: Notice.FEED_PHOTO_REJECTED,
+                key: id,
+                userId: section.author.id,
+              },
+              manager,
             );
           await this.sectionRepository.removeInTransaction(manager, section);
           return urls;

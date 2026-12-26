@@ -1,3 +1,6 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { validateClubinhoMedia } from '../media-validation';
 import {
   AppNotFoundException,
@@ -5,7 +8,6 @@ import {
   ErrorCode,
   logRequestFailure,
 } from 'src/shared/exceptions';
-import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
@@ -23,6 +25,7 @@ import { toImageSectionResponse } from '../mappers';
 
 @Injectable()
 export class ImageSectionUpdateService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(ImageSectionUpdateService.name);
 
   constructor(
@@ -113,6 +116,7 @@ export class ImageSectionUpdateService {
       // (todos ou apenas logados). Uma publicação privada continua aprovada.
       const published = dto.published ?? (dto.public || false);
       section.public = published ? dto.public || false : false;
+      const wasPublished = !!section.page;
       section.page = published ? page : null;
       const { savedSection, processedMedia } =
         await this.sectionRepo.runInTransaction(async (manager) => {
@@ -134,6 +138,19 @@ export class ImageSectionUpdateService {
             manager,
             section,
           );
+          if (!wasPublished && published) {
+            await this.inbox?.close(Notice.FEED_PHOTO_PENDING, id, manager);
+            if (section.author?.id)
+              await this.inbox?.publish(
+                {
+                  type: Notice.FEED_PHOTO_APPROVED,
+                  key: id,
+                  targetId: id,
+                  userId: section.author.id,
+                },
+                manager,
+              );
+          }
           return { savedSection, processedMedia };
         });
       // Delete replaced objects only after all rows have committed.

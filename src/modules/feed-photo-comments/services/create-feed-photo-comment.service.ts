@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { AppConflictException, ErrorCode } from 'src/shared/exceptions';
 import { CreatePhotoCommentDto } from '../dto/create-photo-comment.dto';
 import { OwnPhotoCommentResponseDto } from '../dto/photo-comment-response.dto';
@@ -12,6 +14,7 @@ import { GetFeedPhotoCommentsService } from './get-feed-photo-comments.service';
 
 @Injectable()
 export class CreateFeedPhotoCommentService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   constructor(
     private readonly repository: FeedPhotoCommentsRepository,
     private readonly get: GetFeedPhotoCommentsService,
@@ -48,15 +51,22 @@ export class CreateFeedPhotoCommentService {
           ErrorCode.RESOURCE_CONFLICT,
           'Você enviou vários comentários. Aguarde um minuto antes de tentar novamente.',
         );
-      return toOwnPhotoComment(
-        await this.repository.createPending(
-          actor.userId,
-          mediaId,
-          dto.text,
-          dto.requestId,
-          manager,
-        ),
+      const created = await this.repository.createPending(
+        actor.userId,
+        mediaId,
+        dto.text,
+        dto.requestId,
+        manager,
       );
+      await this.inbox?.publish(
+        {
+          type: Notice.FEED_COMMENT_PENDING,
+          key: created.id,
+          actorId: actor.userId,
+        },
+        manager,
+      );
+      return toOwnPhotoComment(created);
     });
   }
 }

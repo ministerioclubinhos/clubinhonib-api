@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 import { EntityManager } from 'typeorm';
 
@@ -41,6 +42,8 @@ const dto: CreateImageSectionDto = {
   ],
 };
 
+const inbox = { publish: jest.fn(), close: jest.fn() };
+
 describe('ImageSectionCreateService', () => {
   const manager = {} as EntityManager;
   // A transação é aberta pelo repositório: o caso de uso entrega o bloco de
@@ -76,6 +79,7 @@ describe('ImageSectionCreateService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         ImageSectionCreateService,
         { provide: ImageSectionRepository, useValue: imageSectionRepository },
         { provide: AwsS3Service, useValue: awsS3Service },

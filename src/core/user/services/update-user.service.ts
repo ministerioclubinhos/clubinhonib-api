@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import * as bcrypt from 'bcryptjs';
 
 import { UserRepository } from '../user.repository';
@@ -21,6 +23,7 @@ import {
 
 @Injectable()
 export class UpdateUserService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(UpdateUserService.name);
 
   constructor(
@@ -86,6 +89,20 @@ export class UpdateUserService {
 
     const user = await this.userRepo.update(id, dto);
 
+    if (activeChanged && nextActive) {
+      await this.inbox?.close(Notice.USER_REGISTRATION_PENDING, user.id);
+      await this.inbox?.publish({
+        type: Notice.ACCOUNT_APPROVED,
+        key: user.id + ':' + user.updatedAt?.getTime(),
+        userId: user.id,
+      });
+    }
+    if (roleChanged && nextActive)
+      await this.inbox?.publish({
+        type: Notice.ROLE_CHANGED,
+        userId: user.id,
+        key: user.id + ':' + user.role + ':' + user.updatedAt?.getTime(),
+      });
     this.notifyAboutChanges(user, {
       emailChanged,
       previousEmail,

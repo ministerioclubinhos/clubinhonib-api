@@ -1,3 +1,4 @@
+import { InboxRepository } from './inbox.repository';
 import { ValidationPipe } from '@nestjs/common';
 import { UserRole } from 'src/core/auth/auth.types';
 import { FeatureFlagKeys } from 'src/core/feature-flags/enums/feature-flag-keys.enum';
@@ -60,6 +61,11 @@ describe('Notification center facade', () => {
   };
   const feedUpdate = { markReadFor: jest.fn(), markAllReadFor: jest.fn() };
   const flags = { isEnabled: jest.fn() };
+  const inbox = {
+    hasEvents: jest.fn(),
+    find: jest.fn(),
+    read: jest.fn(),
+  } as unknown as InboxRepository;
   let get: GetNotificationsService;
   let update: UpdateNotificationsService;
 
@@ -75,10 +81,12 @@ describe('Notification center facade', () => {
     get = new GetNotificationsService(
       feed as unknown as GetPhotoCommentNotificationsService,
       flags as unknown as GetFeatureFlagsService,
+      inbox,
     );
     update = new UpdateNotificationsService(
       get,
       feedUpdate as unknown as UpdatePhotoCommentNotificationsService,
+      inbox,
     );
   });
 

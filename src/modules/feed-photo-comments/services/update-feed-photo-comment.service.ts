@@ -1,5 +1,7 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { CreatePhotoCommentRejectionEmailService } from './create-photo-comment-rejection-email.service';
-import { Injectable } from '@nestjs/common';
 import {
   AppConflictException,
   AppNotFoundException,
@@ -18,6 +20,7 @@ import {
 
 @Injectable()
 export class UpdateFeedPhotoCommentService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   constructor(
     private readonly repository: FeedPhotoCommentsRepository,
     private readonly get: GetFeedPhotoCommentsService,
@@ -63,6 +66,18 @@ export class UpdateFeedPhotoCommentService {
         ErrorCode.RESOURCE_CONFLICT,
         'Este comentário já foi alterado. Atualize a lista antes de moderar.',
       );
+    await this.inbox?.close(Notice.FEED_COMMENT_PENDING, id);
+    if (
+      dto.status === PhotoCommentStatus.APPROVED &&
+      comment.status !== dto.status
+    )
+      await this.inbox?.publish({
+        type: Notice.FEED_COMMENT_APPROVED,
+        userId: comment.authorId,
+        key: id + ':' + (dto.expectedVersion + 1),
+        actorId: actor.userId,
+      });
+
     if (notification)
       this.rejectionEmail.sendInBackground(comment.author, notification);
     const updated = await this.repository.findById(id);

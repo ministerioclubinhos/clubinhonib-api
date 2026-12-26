@@ -8,11 +8,11 @@ if (notification_center_v2 enabled for role?) then (no)
 (frontend keeps the previous bell);
   stop
 endif
-:Check source flag clubinho_feed for role;
-if (Source enabled?) then (no)
-  :Omit source: empty list/summary,
-404 for detail and read;
-  stop
+:Filter inbox by recipient, current role and club;
+if (Feed enabled?) then (yes)
+ :Include legacy rejections;
+else (no)
+ :Exclude all feed notices;
 endif
 switch (Operation)
 case (summary)
@@ -20,13 +20,13 @@ case (summary)
   :Return opaque revision +
 up to 10 recent unread (id, type, createdAt);
 case (list)
-  :Apply status filter in SQL, then paginate
+  :Apply type and status filters in SQL, then paginate
 (createdAt DESC, id DESC);
-  :Return Paginated + unreadCount
+  :Return Page, counts and categories
 (no comment text or reason);
 case (detail)
   :Find by id AND recipient (404 otherwise);
-  :Return comment text and reason;
+  :Return authorized detail;
 case (read)
   :Conditional update readAt IS NULL
 (idempotent, keeps first readAt);
