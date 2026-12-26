@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { UpdateIdeaAiPublicationService } from '../../ideas-section-ai/services/update-idea-ai-publication.service';
 import { Test } from '@nestjs/testing';
 import { EntityManager } from 'typeorm';
@@ -65,6 +66,7 @@ describe('AttachIdeasSectionService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: { close: jest.fn() } },
         {
           provide: UpdateIdeaAiPublicationService,
           useValue: {

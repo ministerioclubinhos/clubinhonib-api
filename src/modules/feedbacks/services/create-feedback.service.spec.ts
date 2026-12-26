@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 
 import { NotificationService } from 'src/shared/providers/notification/notification.service';
@@ -31,6 +32,8 @@ const saved = Object.assign(new SiteFeedbackEntity(), {
   updatedAt: new Date('2026-03-10T12:00:00Z'),
 });
 
+const inbox = { publish: jest.fn(), close: jest.fn() };
+
 describe('CreateFeedbackService', () => {
   const feedbacksRepository = { createOne: jest.fn() };
   const notificationService = { notifyNewSiteFeedback: jest.fn() };
@@ -45,6 +48,7 @@ describe('CreateFeedbackService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         CreateFeedbackService,
         { provide: SiteFeedbacksRepository, useValue: feedbacksRepository },
         { provide: NotificationService, useValue: notificationService },

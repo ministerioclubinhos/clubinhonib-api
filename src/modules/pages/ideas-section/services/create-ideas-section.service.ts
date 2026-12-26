@@ -1,7 +1,9 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { CreateIdeaSnapshotService } from '../../ideas-section-ai/services/create-idea-snapshot.service';
 import { CreateIdeaAiEnhancementService } from '../../ideas-section-ai/services/create-idea-ai-enhancement.service';
 import { IdeaSubmissionSnapshotSource } from '../../ideas-section-ai/enums/ideas-section-ai.enums';
-import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import {
   AppInternalException,
@@ -27,6 +29,7 @@ import { UploadedFilesDict } from '../types';
 
 @Injectable()
 export class CreateIdeasSectionService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(CreateIdeasSectionService.name);
 
   constructor(
@@ -81,6 +84,14 @@ export class CreateIdeasSectionService {
             createdMedia,
             manager,
             IdeaSubmissionSnapshotSource.SUBMISSION,
+          );
+          await this.inbox?.publish(
+            {
+              type: Notice.IDEA_PENDING,
+              key: created.id,
+              targetId: created.id,
+            },
+            manager,
           );
           return { section: created, mediaItems: createdMedia };
         },

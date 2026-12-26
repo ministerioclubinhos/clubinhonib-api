@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Param,
@@ -17,6 +18,7 @@ import {
   NotificationsReadAllDto,
   NotificationSummaryDto,
 } from './dto/notification-response.dto';
+import { NotificationReadBodyDto } from './dto/notification-read-body.dto';
 import { QueryNotificationsDto } from './dto/query-notifications.dto';
 import { GetNotificationsService } from './services/get-notifications.service';
 import { UpdateNotificationsService } from './services/update-notifications.service';
@@ -44,7 +46,10 @@ export class NotificationsController {
 
   /* Registrada antes das rotas com `:id` para não ser capturada por elas. */
   @Patch('read-all')
-  async readAll(@Req() request: AuthRequest): Promise<NotificationsReadAllDto> {
+  async readAll(
+    @Body() body: NotificationReadBodyDto,
+    @Req() request: AuthRequest,
+  ): Promise<NotificationsReadAllDto> {
     return this.updateService.markAllRead(request.user.userId);
   }
 
@@ -59,6 +64,7 @@ export class NotificationsController {
   @Patch(':id/read')
   async read(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: NotificationReadBodyDto,
     @Req() request: AuthRequest,
   ): Promise<NotificationDto> {
     return this.updateService.markRead(id, request.user.userId);

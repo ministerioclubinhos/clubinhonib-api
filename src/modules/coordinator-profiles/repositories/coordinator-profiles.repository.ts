@@ -274,13 +274,14 @@ export class CoordinatorProfilesRepository {
   async assignClubToCoordinator(
     coordinatorId: string,
     clubId: string,
-  ): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+  ): Promise<{ number: number; previous?: string; next?: string } | undefined> {
+    return this.dataSource.transaction(async (manager) => {
       const coordRepo = manager.withRepository(this.coordRepo);
       const clubRepo = manager.withRepository(this.clubRepo);
 
       const coordinator = await coordRepo.findOne({
         where: { id: coordinatorId },
+        relations: { user: true },
       });
       if (!coordinator)
         throw new AppNotFoundException(
@@ -290,7 +291,7 @@ export class CoordinatorProfilesRepository {
 
       const club = await clubRepo.findOne({
         where: { id: clubId },
-        relations: { coordinator: true },
+        relations: { coordinator: { user: true } },
       });
       if (!club)
         throw new AppNotFoundException(
@@ -313,19 +314,20 @@ export class CoordinatorProfilesRepository {
 
       club.coordinator = coordinator;
       await clubRepo.save(club);
+      return { number: club.number, next: coordinator.user?.id };
     });
   }
 
   async unassignClubFromCoordinator(
     coordinatorId: string,
     clubId: string,
-  ): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+  ): Promise<{ number: number; previous?: string; next?: string } | undefined> {
+    return this.dataSource.transaction(async (manager) => {
       const clubRepo = manager.withRepository(this.clubRepo);
 
       const club = await clubRepo.findOne({
         where: { id: clubId },
-        relations: { coordinator: true },
+        relations: { coordinator: { user: true } },
       });
       if (!club)
         throw new AppNotFoundException(
@@ -340,8 +342,10 @@ export class CoordinatorProfilesRepository {
         );
       }
 
+      const previous = club.coordinator.user?.id;
       club.coordinator = null;
       await clubRepo.save(club);
+      return { number: club.number, previous };
     });
   }
 
@@ -349,7 +353,7 @@ export class CoordinatorProfilesRepository {
     fromCoordinatorId: string,
     clubId: string,
     toCoordinatorId: string,
-  ): Promise<void> {
+  ): Promise<{ number: number; previous?: string; next?: string } | undefined> {
     if (fromCoordinatorId === toCoordinatorId) {
       throw new AppBusinessException(
         ErrorCode.INVALID_INPUT,
@@ -357,13 +361,19 @@ export class CoordinatorProfilesRepository {
       );
     }
 
-    await this.dataSource.transaction(async (manager) => {
+    return this.dataSource.transaction(async (manager) => {
       const coordRepo = manager.withRepository(this.coordRepo);
       const clubRepo = manager.withRepository(this.clubRepo);
 
       const [from, to] = await Promise.all([
-        coordRepo.findOne({ where: { id: fromCoordinatorId } }),
-        coordRepo.findOne({ where: { id: toCoordinatorId } }),
+        coordRepo.findOne({
+          where: { id: fromCoordinatorId },
+          relations: { user: true },
+        }),
+        coordRepo.findOne({
+          where: { id: toCoordinatorId },
+          relations: { user: true },
+        }),
       ]);
       if (!from)
         throw new AppNotFoundException(
@@ -378,7 +388,7 @@ export class CoordinatorProfilesRepository {
 
       const club = await clubRepo.findOne({
         where: { id: clubId },
-        relations: { coordinator: true },
+        relations: { coordinator: { user: true } },
       });
       if (!club)
         throw new AppNotFoundException(
@@ -395,6 +405,11 @@ export class CoordinatorProfilesRepository {
 
       club.coordinator = to;
       await clubRepo.save(club);
+      return {
+        number: club.number,
+        previous: from.user?.id,
+        next: to.user?.id,
+      };
     });
   }
 

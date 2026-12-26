@@ -151,7 +151,7 @@ describe('Feed photo comment persistence boundaries', () => {
     orm.update.mockResolvedValue({ affected: 1 });
     const notices = {
       create: jest.fn().mockImplementation((value: unknown) => value),
-      save: jest.fn(),
+      save: jest.fn().mockResolvedValue({ id: 'notice' }),
     };
     manager.getRepository.mockImplementation((entity: unknown) =>
       entity === PhotoCommentNotificationEntity ? notices : orm,

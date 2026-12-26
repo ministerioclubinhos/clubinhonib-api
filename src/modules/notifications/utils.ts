@@ -1,3 +1,4 @@
+import { INBOX_COPY } from './catalog';
 import {
   PhotoCommentNotificationDto,
   PhotoCommentNotificationRecentDto,
@@ -23,6 +24,7 @@ import {
   NotificationStatusFilter,
   NotificationTargetKind,
   NotificationType,
+  InboxRow,
 } from './types';
 
 export function fromFeedNotice(
@@ -65,6 +67,15 @@ export function fromFeedPage(
     page.limit,
   );
   result.unreadCount = page.unreadCount;
+  result.groups = page.total
+    ? [
+        {
+          type: NotificationType.FEED_COMMENT_REJECTED,
+          total: page.total,
+          unreadCount: page.unreadCount,
+        },
+      ]
+    : [];
   return result;
 }
 
@@ -116,5 +127,31 @@ export function fromFeedSummary(
     total: feed?.total ?? 0,
     revision: buildRevision(feed),
     recentUnread: feed?.recentUnread.map(fromFeedRecent) ?? [],
+  };
+}
+
+export function inboxItem(row: Omit<InboxRow, 'silent'>): NotificationDto {
+  const legacy = row.type === NotificationType.FEED_COMMENT_REJECTED;
+  const [title, preview] =
+    row.type === NotificationType.FEED_COMMENT_REJECTED
+      ? [NOTIFICATION_FEED_REJECTED_TITLE, NOTIFICATION_FEED_REJECTED_PREVIEW]
+      : INBOX_COPY[row.type];
+  return {
+    id: row.id,
+    type: row.type,
+    title,
+    preview,
+    createdAt: row.createdAt.toISOString(),
+    readAt: row.readAt?.toISOString() ?? null,
+    target: legacy
+      ? {
+          kind: NotificationTargetKind.FEED_COMMENT,
+          commentId: row.targetId ?? undefined,
+        }
+      : {
+          kind: NotificationTargetKind.INBOX,
+          targetId: row.targetId ?? undefined,
+          stage: row.stage ?? undefined,
+        },
   };
 }

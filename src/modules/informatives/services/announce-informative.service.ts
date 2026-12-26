@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { GetUsersService } from 'src/core/user/services/get-user.service';
 import { EmailService } from 'src/shared/email';
@@ -19,6 +21,7 @@ import { InformativeEntity } from '../entities/informative.entity';
  */
 @Injectable()
 export class AnnounceInformativeService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(AnnounceInformativeService.name);
 
   constructor(
@@ -48,6 +51,12 @@ export class AnnounceInformativeService {
       return;
     }
 
+    await this.inbox?.publish({
+      type: Notice.INFORMATIVE_PUBLISHED,
+      key: informative.id,
+      targetId: informative.id,
+      detail: informative.title,
+    });
     const recipients = await this.getUsersService.findActiveRecipients();
 
     await this.emailService.sendInformativePublished(recipients, {

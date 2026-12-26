@@ -1,5 +1,7 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { validateClubinhoMedia } from '../media-validation';
-import { Injectable, Logger } from '@nestjs/common';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { MediaItemProcessor } from 'src/shared/media/media-item-processor';
 import { S3UploadTracker } from 'src/shared/media/s3-upload-tracker';
@@ -19,6 +21,7 @@ import {
 
 @Injectable()
 export class ImageSectionCreateService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(ImageSectionCreateService.name);
 
   constructor(
@@ -93,6 +96,14 @@ export class ImageSectionCreateService {
             );
           }
 
+          await this.inbox?.publish(
+            {
+              type: Notice.FEED_PHOTO_PENDING,
+              key: section.id,
+              actorId: author?.userId,
+            },
+            manager,
+          );
           return { savedSection: section, mediaItems: media };
         });
 

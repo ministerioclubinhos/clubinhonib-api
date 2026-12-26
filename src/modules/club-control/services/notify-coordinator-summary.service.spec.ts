@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 
 import { GetUsersService } from 'src/core/user/services/get-user.service';
@@ -22,6 +23,8 @@ const coordinator = (clubIds: string[]): CoordinatorProfileEntity =>
     clubs: clubIds.map((id, index) => ({ id, number: 12 + index })),
   }) as CoordinatorProfileEntity;
 
+const inbox = { publish: jest.fn(), close: jest.fn() };
+
 describe('NotifyCoordinatorSummaryService', () => {
   const clubControlService = { listClubsWithMissingPagela: jest.fn() };
   const resolvePagelaWeekService = { resolve: jest.fn() };
@@ -42,6 +45,7 @@ describe('NotifyCoordinatorSummaryService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         NotifyCoordinatorSummaryService,
         { provide: ClubControlService, useValue: clubControlService },
         {
@@ -140,7 +144,7 @@ describe('NotifyCoordinatorSummaryService', () => {
   });
 
   /** A régua de elegibilidade continua sendo a do módulo de usuário. */
-  it('pula o coordenador que não pode receber avisos', async () => {
+  it('preserva o aviso na central quando o e-mail está desativado', async () => {
     resolvePagelaWeekService.resolve.mockResolvedValue({ year: 2026, week: 8 });
     getCoordinatorProfilesService.findAllActiveWithClubs.mockResolvedValue([
       coordinator(['club-1']),
@@ -149,6 +153,12 @@ describe('NotifyCoordinatorSummaryService', () => {
     clubControlService.listClubsWithMissingPagela.mockResolvedValue([]);
 
     expect(await service.notifyForWeekOf(SATURDAY)).toBe(0);
+    expect(inbox.publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'COORDINATOR_WEEKLY_SUMMARY',
+        userId: 'user-1',
+      }),
+    );
     expect(emailService.sendCoordinatorWeeklySummary).not.toHaveBeenCalled();
   });
 

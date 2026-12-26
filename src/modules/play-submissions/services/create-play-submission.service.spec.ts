@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 import { AwsS3Service } from 'src/shared/providers/aws/aws-s3.service';
 import { UploadType } from 'src/shared/media/media-item/media-item.entity';
@@ -18,6 +19,8 @@ const video = {
   size: 10,
   originalname: 'a.mp4',
 } as Express.Multer.File;
+
+const inbox = { publish: jest.fn(), close: jest.fn() };
 
 describe('CreatePlaySubmissionService', () => {
   const repo = { countPendingOf: jest.fn(), create: jest.fn() };
@@ -46,6 +49,7 @@ describe('CreatePlaySubmissionService', () => {
     s3.delete.mockResolvedValue(undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         CreatePlaySubmissionService,
         { provide: PlaySubmissionRepository, useValue: repo },
         { provide: AwsS3Service, useValue: s3 },

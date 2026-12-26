@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { UserRepository } from '../user.repository';
 import { DeleteTeacherProfilesService } from 'src/modules/teacher-profiles/services/delete-teacher-profiles.service';
 import { DeleteCoordinatorProfilesService } from 'src/modules/coordinator-profiles/services/delete-coordinator-profiles.service';
@@ -9,6 +11,7 @@ import { NotifyAccountChangesService } from './notify-account-changes.service';
 
 @Injectable()
 export class DeleteUserService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(DeleteUserService.name);
 
   constructor(
@@ -40,6 +43,7 @@ export class DeleteUserService {
 
     await this.deleteTeacherProfileService.removeByUserId(id);
     await this.deleteCoordinatorProfileService.removeByUserId(id);
+    await this.inbox?.close(Notice.USER_REGISTRATION_PENDING, id);
     await this.userRepo.delete(id);
 
     if (user) {

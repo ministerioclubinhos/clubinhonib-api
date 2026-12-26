@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { GetClubRecipientsService } from 'src/modules/clubs/services/get-club-recipients.service';
 import { ResolvePagelaWeekService } from 'src/modules/pagelas/services/resolve-pagela-week.service';
@@ -23,6 +25,7 @@ import { ClubControlService } from './club-control.service';
  */
 @Injectable()
 export class NotifyMissingPagelaService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(NotifyMissingPagelaService.name);
 
   constructor(
@@ -73,6 +76,12 @@ export class NotifyMissingPagelaService {
 
     let notified = 0;
     for (const pendency of pendencies) {
+      await this.inbox?.publish({
+        type: Notice.MISSING_PAGELA_REMINDER,
+        key: [pendency.clubId, week.year, week.week].join(':'),
+        clubId: pendency.clubId,
+        detail: `Clubinho ${pendency.clubNumber} · Semana ${week.week}/${week.year}`,
+      });
       const club = recipientsByClub.get(pendency.clubId);
       const recipients = [
         ...(club?.teachers ?? []),

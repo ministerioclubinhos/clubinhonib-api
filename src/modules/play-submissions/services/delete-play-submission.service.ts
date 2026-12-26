@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import {
   AppConflictException,
   AppNotFoundException,
@@ -20,6 +22,7 @@ export function storedFilesOf(submission: PlaySubmissionEntity): string[] {
 
 @Injectable()
 export class DeletePlaySubmissionService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(DeletePlaySubmissionService.name);
 
   constructor(
@@ -43,6 +46,7 @@ export class DeletePlaySubmissionService {
         'Só é possível retirar um envio que ainda está aguardando aprovação.',
       );
     }
+    await this.inbox?.close(Notice.PLAY_SUBMISSION_PENDING, id);
     await this.repo.remove(submission);
     await this.discardFiles(storedFilesOf(submission));
   }

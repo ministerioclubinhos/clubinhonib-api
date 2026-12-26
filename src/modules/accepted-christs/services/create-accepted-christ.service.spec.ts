@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 
 import { AccessContext, UserRole } from 'src/core/auth/auth.types';
@@ -14,6 +15,8 @@ import { DecisionType } from '../enums/decision-type.enum';
 import { AcceptedChristRepository } from '../repositories/accepted-christ.repository';
 import { CreateAcceptedChristService } from './create-accepted-christ.service';
 import { NotifyAcceptedChristService } from './notify-accepted-christ.service';
+
+const inbox = { publish: jest.fn(), close: jest.fn() };
 
 describe('CreateAcceptedChristService', () => {
   const acceptedChristRepository = {
@@ -36,6 +39,7 @@ describe('CreateAcceptedChristService', () => {
   const buildService = async (): Promise<CreateAcceptedChristService> => {
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         CreateAcceptedChristService,
         {
           provide: AcceptedChristRepository,

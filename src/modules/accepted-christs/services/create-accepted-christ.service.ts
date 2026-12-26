@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { AccessContext } from 'src/core/auth/auth.types';
 import { AppConflictException, ErrorCode } from 'src/shared/exceptions';
@@ -25,6 +27,7 @@ import { NotifyAcceptedChristService } from './notify-accepted-christ.service';
  */
 @Injectable()
 export class CreateAcceptedChristService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(CreateAcceptedChristService.name);
 
   constructor(
@@ -76,6 +79,13 @@ export class CreateAcceptedChristService {
 
     // Depois de gravar e fora da requisição: o clubinho fica sabendo, e uma
     // falha de e-mail não desfaz o registro da decisão.
+    await this.inbox?.publish({
+      type: Notice.ACCEPTED_CHRIST_REGISTERED,
+      key: saved.id,
+      actorId: context.userId,
+      clubId: child.club?.id,
+      targetId: child.id,
+    });
     this.notifyAcceptedChrist.notifyInBackground(saved, child);
 
     return toAcceptedChristResponse(saved, child.id);

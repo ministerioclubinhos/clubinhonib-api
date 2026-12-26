@@ -1,3 +1,14 @@
+import { InboxRepository } from '../inbox.repository';
+import {
+  inboxItem,
+  emptyPage,
+  fromFeedNoticeDetail,
+  fromFeedPage,
+  fromFeedSummary,
+  includesFeedSource,
+  isUnreadFilter,
+} from '../utils';
+import { NotificationType, NotificationAccess } from '../types';
 import { Injectable } from '@nestjs/common';
 import { FeatureFlagKeys } from 'src/core/feature-flags/enums/feature-flag-keys.enum';
 import { GetFeatureFlagsService } from 'src/core/feature-flags/services/get-feature-flags.service';
@@ -17,21 +28,13 @@ import {
   NotificationSummaryDto,
 } from '../dto/notification-response.dto';
 import { QueryNotificationsDto } from '../dto/query-notifications.dto';
-import { NotificationAccess } from '../types';
-import {
-  emptyPage,
-  fromFeedNoticeDetail,
-  fromFeedPage,
-  fromFeedSummary,
-  includesFeedSource,
-  isUnreadFilter,
-} from '../utils';
 
 @Injectable()
 export class GetNotificationsService {
   constructor(
     private readonly feed: GetPhotoCommentNotificationsService,
     private readonly flags: GetFeatureFlagsService,
+    private readonly inbox: InboxRepository,
   ) {}
 
   /**
@@ -65,6 +68,8 @@ export class GetNotificationsService {
   async summaryFor(
     access: NotificationAccess,
   ): Promise<NotificationSummaryDto> {
+    if (await this.inbox.hasEvents(access.recipientId))
+      return this.inbox.summary(access);
     const feed = access.feedAvailable
       ? await this.feed.summarizeFor(access.recipientId)
       : null;
@@ -76,6 +81,8 @@ export class GetNotificationsService {
     userId: string,
   ): Promise<NotificationsPageDto> {
     const access = await this.resolveAccess(userId);
+    if (await this.inbox.hasEvents(userId))
+      return this.inbox.list(access, query);
     if (!access.feedAvailable) return emptyPage(query);
     const page = await this.feed.findPageFor(access.recipientId, {
       page: query.page,
@@ -88,6 +95,12 @@ export class GetNotificationsService {
 
   async detail(id: string, userId: string): Promise<NotificationDetailDto> {
     const access = await this.resolveAccess(userId);
+    const row = await this.inbox.find(access, id);
+    if (row && row.type !== NotificationType.FEED_COMMENT_REJECTED)
+      return {
+        ...inboxItem(row),
+        details: { type: row.type, message: row.detail ?? undefined },
+      };
     if (!access.feedAvailable)
       throw new AppNotFoundException(
         ErrorCode.RESOURCE_NOT_FOUND,

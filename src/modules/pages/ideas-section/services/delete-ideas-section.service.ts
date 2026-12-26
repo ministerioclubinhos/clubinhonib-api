@@ -1,5 +1,7 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import { DeleteIdeaAiAssetsService } from '../../ideas-section-ai/services/delete-idea-ai-assets.service';
-import { Injectable, Logger } from '@nestjs/common';
 import {
   AppNotFoundException,
   AppBusinessException,
@@ -15,6 +17,7 @@ import { IdeasSectionsRepository } from '../repositories/ideas-sections.reposito
 
 @Injectable()
 export class DeleteIdeasSectionService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(DeleteIdeasSectionService.name);
 
   constructor(
@@ -68,6 +71,7 @@ export class DeleteIdeasSectionService {
             );
           }
 
+          await this.inbox?.close(Notice.IDEA_PENDING, id, manager);
           await this.sectionRepo.deleteByIdInTransaction(manager, id);
 
           // Os arquivos só saem depois do commit: apagá-los antes deixaria as

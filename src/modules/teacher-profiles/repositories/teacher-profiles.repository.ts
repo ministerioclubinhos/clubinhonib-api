@@ -278,15 +278,18 @@ export class TeacherProfilesRepository {
     return items.map(toTeacherSimple);
   }
 
-  async assignTeacherToClub(teacherId: string, clubId: string): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+  async assignTeacherToClub(
+    teacherId: string,
+    clubId: string,
+  ): Promise<{ userId: string; number: number } | undefined> {
+    return this.dataSource.transaction(async (manager) => {
       const txTeacherRepo = manager.withRepository(this.teacherRepo);
       const txClubRepo = manager.withRepository(this.clubRepo);
 
       const [teacher, club] = await Promise.all([
         txTeacherRepo.findOne({
           where: { id: teacherId },
-          relations: { club: true },
+          relations: { club: true, user: true },
         }),
         txClubRepo.findOne({ where: { id: clubId } }),
       ]);
@@ -318,19 +321,20 @@ export class TeacherProfilesRepository {
           `Professor ${teacherId} movido do clubinho ${previousClubId} para ${clubId}`,
         );
       }
+      return { userId: teacher.user?.id, number: club.number };
     });
   }
 
   async unassignTeacherFromClub(
     teacherId: string,
     expectedClubId?: string,
-  ): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+  ): Promise<{ userId: string; number: number } | undefined> {
+    return this.dataSource.transaction(async (manager) => {
       const txTeacherRepo = manager.withRepository(this.teacherRepo);
 
       const teacher = await txTeacherRepo.findOne({
         where: { id: teacherId },
-        relations: { club: true },
+        relations: { club: true, user: true },
       });
       if (!teacher)
         throw new AppNotFoundException(
@@ -347,8 +351,10 @@ export class TeacherProfilesRepository {
         );
       }
 
+      const number = teacher.club.number;
       teacher.club = null;
       await txTeacherRepo.save(teacher);
+      return { userId: teacher.user?.id, number };
     });
   }
 

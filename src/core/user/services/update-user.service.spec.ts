@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 
 import { UserRole } from 'src/core/auth/auth.types';
@@ -12,6 +13,8 @@ import { UserEntity } from '../entities/user.entity';
 import { UserRepository } from '../user.repository';
 import { UpdateUserService } from './update-user.service';
 import { NotifyAccountChangesService } from './notify-account-changes.service';
+
+const inbox = { publish: jest.fn(), close: jest.fn() };
 
 describe('UpdateUserService · perfis de professor e coordenador', () => {
   const userRepo = {
@@ -51,6 +54,7 @@ describe('UpdateUserService · perfis de professor e coordenador', () => {
   const buildService = async (): Promise<UpdateUserService> => {
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         UpdateUserService,
         { provide: UserRepository, useValue: userRepo },
         { provide: CreateTeacherProfilesService, useValue: createTeacher },

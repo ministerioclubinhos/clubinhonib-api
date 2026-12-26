@@ -1,0 +1,19 @@
+@startuml
+title Web Push - delivery after commit
+start
+:User opts in and registers subscription;
+:Transaction saves non-silent notice and delivery rows;
+:Worker claims committed delivery with expiring lease;
+if (Active recipient, role, club, source, flags, unread and valid subscription?) then (yes)
+ :Send encrypted generic payload with notice and installation IDs;
+ if (Accepted?) then (yes)
+  :Mark accepted;
+  :Worker on device verifies local association and shows alert;
+ else (no)
+  :Revoke gone endpoint, retry transient failure within TTL or mark failed;
+ endif
+else (no)
+ :Cancel;
+endif
+stop
+@enduml

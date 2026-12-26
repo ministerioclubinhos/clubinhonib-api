@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import {
   AppException,
   AppInternalException,
@@ -20,6 +22,7 @@ import { PLAY_SUBMISSION_MAX_PENDING_PER_USER } from '../constants';
 
 @Injectable()
 export class CreatePlaySubmissionService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(CreatePlaySubmissionService.name);
 
   constructor(
@@ -74,6 +77,11 @@ export class CreatePlaySubmissionService {
         durationSeconds: dto.durationSeconds ?? null,
       });
       this.logger.log(`Envio ao Play criado. ID=${saved.id}`);
+      await this.inbox?.publish({
+        type: Notice.PLAY_SUBMISSION_PENDING,
+        key: saved.id,
+        actorId: userId,
+      });
       return toSubmissionResponse(saved);
     } catch (error: unknown) {
       // Falhou depois do upload: não deixa arquivo órfão no bucket.

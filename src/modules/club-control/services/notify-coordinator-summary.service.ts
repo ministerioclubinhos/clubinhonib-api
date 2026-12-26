@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { GetUsersService } from 'src/core/user/services/get-user.service';
 import { GetCoordinatorProfilesService } from 'src/modules/coordinator-profiles/services/get-coordinator-profiles.service';
@@ -25,6 +27,7 @@ import { ClubControlService } from './club-control.service';
  */
 @Injectable()
 export class NotifyCoordinatorSummaryService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(NotifyCoordinatorSummaryService.name);
 
   constructor(
@@ -82,6 +85,13 @@ export class NotifyCoordinatorSummaryService {
       const recipient = coordinator.user?.id
         ? recipientById.get(coordinator.user.id)
         : undefined;
+      if (coordinator.user?.id)
+        await this.inbox?.publish({
+          type: Notice.COORDINATOR_WEEKLY_SUMMARY,
+          key: [coordinator.user.id, week.year, week.week].join(':'),
+          userId: coordinator.user.id,
+          detail: `Semana ${week.week}/${week.year} · ${(coordinator.clubs ?? []).filter((c) => pendencyByClub.has(c.id)).length} clubinho(s) com pendências`,
+        });
       if (!recipient) continue;
 
       const clubs = coordinator.clubs ?? [];

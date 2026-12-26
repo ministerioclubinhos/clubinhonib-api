@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { NotificationService } from 'src/shared/providers/notification/notification.service';
 import { GetUsersService } from 'src/core/user/services/get-user.service';
@@ -10,6 +12,7 @@ import { toSiteFeedbackResponse } from '../mappers';
 
 @Injectable()
 export class CreateFeedbackService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(CreateFeedbackService.name);
 
   constructor(
@@ -41,6 +44,11 @@ export class CreateFeedbackService {
 
     // O aviso aos administradores nunca derruba o envio: a avaliação já está
     // salva e continua visível no painel.
+    await this.inbox?.publish({
+      type: Notice.FEEDBACK_RECEIVED,
+      key: feedback.id,
+      actorId: userId,
+    });
     await this.notificationService.notifyNewSiteFeedback(feedback);
 
     return toSiteFeedbackResponse(feedback);

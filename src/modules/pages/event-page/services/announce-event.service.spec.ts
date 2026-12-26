@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 import { EmailService } from 'src/shared/email';
 import { SiteUrlService } from 'src/shared/site-url';
@@ -14,6 +15,8 @@ const buildEvent = (overrides: Partial<EventEntity> = {}): EventEntity =>
     description: 'Traga a família toda.',
     ...overrides,
   });
+
+const inbox = { publish: jest.fn(), close: jest.fn() };
 
 describe('AnnounceEventService', () => {
   const emailService = {
@@ -38,6 +41,7 @@ describe('AnnounceEventService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         AnnounceEventService,
         { provide: EmailService, useValue: emailService },
         { provide: GetUsersService, useValue: getUsersService },

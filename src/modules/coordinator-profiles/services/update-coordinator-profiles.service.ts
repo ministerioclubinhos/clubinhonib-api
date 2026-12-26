@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { AccessContext } from 'src/core/auth/auth.types';
 
@@ -8,6 +11,7 @@ import { assertCanManageCoordinatorProfiles } from '../utils';
 /** Vínculo entre clubinho e coordenador. */
 @Injectable()
 export class UpdateCoordinatorProfilesService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   constructor(private readonly repo: CoordinatorProfilesRepository) {}
 
   async assignClub(
@@ -17,7 +21,11 @@ export class UpdateCoordinatorProfilesService {
   ): Promise<void> {
     assertCanManageCoordinatorProfiles(context);
 
-    await this.repo.assignClubToCoordinator(coordinatorId, clubId);
+    const change = await this.repo.assignClubToCoordinator(
+      coordinatorId,
+      clubId,
+    );
+    await this.notify(change, context);
   }
 
   async unassignClub(
@@ -27,7 +35,11 @@ export class UpdateCoordinatorProfilesService {
   ): Promise<void> {
     assertCanManageCoordinatorProfiles(context);
 
-    await this.repo.unassignClubFromCoordinator(coordinatorId, clubId);
+    const change = await this.repo.unassignClubFromCoordinator(
+      coordinatorId,
+      clubId,
+    );
+    await this.notify(change, context);
   }
 
   async moveClub(
@@ -38,11 +50,37 @@ export class UpdateCoordinatorProfilesService {
   ): Promise<void> {
     assertCanManageCoordinatorProfiles(context);
 
-    await this.repo.moveClubBetweenCoordinators(
+    const change = await this.repo.moveClubBetweenCoordinators(
       fromCoordinatorId,
       clubId,
       toCoordinatorId,
     );
+    await this.notify(change, context);
+  }
+  private async notify(
+    change: Awaited<
+      ReturnType<CoordinatorProfilesRepository['moveClubBetweenCoordinators']>
+    >,
+    context: AccessContext,
+  ) {
+    if (!change) return;
+    const event = {
+      key: randomUUID(),
+      actorId: context.userId,
+      detail: 'Clubinho ' + change.number,
+    };
+    if (change.previous)
+      await this.inbox?.publish({
+        ...event,
+        type: Notice.COORDINATOR_CLUB_UNASSIGNED,
+        userId: change.previous,
+      });
+    if (change.next)
+      await this.inbox?.publish({
+        ...event,
+        type: Notice.COORDINATOR_CLUB_ASSIGNED,
+        userId: change.next,
+      });
   }
 
   /**

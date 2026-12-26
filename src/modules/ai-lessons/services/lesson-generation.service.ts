@@ -1,3 +1,5 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 import {
   ConflictException,
   HttpException,
@@ -131,6 +133,7 @@ import {
 export class LessonGenerationService
   implements OnApplicationBootstrap, OnApplicationShutdown
 {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   private readonly logger = new Logger(LessonGenerationService.name);
   private readonly activeGenerations = new Map<
     string,
@@ -293,6 +296,15 @@ export class LessonGenerationService
       )
         return;
       stage.status = LessonStageStatus.FAILED;
+      await this.inbox?.publish(
+        {
+          type: Notice.LESSON_GENERATION_FAILED,
+          key: stage.id + ':' + stage.lockVersion,
+          stage: stage.type,
+          targetId: locked.id,
+        },
+        manager,
+      );
       await this.repo.updateStage(
         stage.id,
         {
@@ -709,6 +721,15 @@ export class LessonGenerationService
         previous !== LessonStageStatus.GENERATING &&
         previous !== LessonStageStatus.NOT_STARTED;
       stage.status = restorable ? previous : LessonStageStatus.FAILED;
+      await this.inbox?.publish(
+        {
+          type: Notice.LESSON_GENERATION_FAILED,
+          key: stage.id + ':' + stage.lockVersion,
+          stage: stage.type,
+          targetId: locked.id,
+        },
+        manager,
+      );
       stage.failureCode = failure.code;
       stage.failureMessage = failure.message;
       await this.repo.updateStage(
@@ -1136,6 +1157,15 @@ export class LessonGenerationService
             manager,
           );
           await this.support.syncLessonStatus(locked, manager);
+          await this.inbox?.publish(
+            {
+              type: Notice.LESSON_GENERATION_FAILED,
+              key: lockedStage.id + ':' + lockedStage.lockVersion,
+              stage: lockedStage.type,
+              targetId: locked.id,
+            },
+            manager,
+          );
           outcome = 'UPSTREAM_CHANGED';
           return;
         }
@@ -1172,6 +1202,16 @@ export class LessonGenerationService
           type,
           manager,
           previousStatus,
+        );
+        await this.inbox?.publish(
+          {
+            type: Notice.LESSON_GENERATION_COMPLETED,
+            key: version.id,
+            stage: type,
+            targetId: id,
+            userId: lockedStage.generationRequestedById,
+          },
+          manager,
         );
         outcome = 'COMMITTED';
       });

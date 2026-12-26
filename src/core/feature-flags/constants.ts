@@ -156,8 +156,8 @@ export const DEFAULT_FEATURE_FLAGS = [
     description:
       'Sininho novo com histórico, filtros e leitura em lote. Desligada, volta o sininho anterior sem perder avisos nem leituras.',
     enabled: true,
-    /* Liberação controlada: começa pelos administradores. */
-    targetRoles: ['admin'],
+    /* Os três perfis têm avisos e pendências próprios. */
+    targetRoles: ['admin', 'coordinator', 'teacher'],
   },
   {
     key: 'notification_sound',
@@ -165,7 +165,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     description:
       'Oferece o toque curto para novos avisos no site. Cada pessoa liga ou desliga o som no próprio navegador.',
     enabled: false,
-    targetRoles: [],
+    targetRoles: ['admin', 'coordinator', 'teacher'],
   },
   {
     key: 'browser_notifications',
@@ -173,7 +173,7 @@ export const DEFAULT_FEATURE_FLAGS = [
     description:
       'Oferece o aviso do navegador enquanto o site está aberto. Pede permissão só quando a pessoa clica.',
     enabled: false,
-    targetRoles: [],
+    targetRoles: ['admin', 'coordinator', 'teacher'],
   },
   {
     key: 'special_family_day',

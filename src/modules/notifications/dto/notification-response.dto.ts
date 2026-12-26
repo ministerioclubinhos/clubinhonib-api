@@ -3,7 +3,9 @@ import { NotificationTargetKind, NotificationType } from '../types';
 
 export class NotificationTargetDto {
   kind: NotificationTargetKind;
-  commentId: string;
+  commentId?: string;
+  targetId?: string;
+  stage?: string;
 }
 
 export class NotificationDto {
@@ -22,17 +24,29 @@ export class FeedCommentRejectedDetailsDto {
   reason: string;
 }
 
-export type NotificationDetailsDto = FeedCommentRejectedDetailsDto;
+export type NotificationDetailsDto =
+  | FeedCommentRejectedDetailsDto
+  | {
+      type: Exclude<NotificationType, NotificationType.FEED_COMMENT_REJECTED>;
+      message?: string;
+    };
 
 export class NotificationDetailDto extends NotificationDto {
   details: NotificationDetailsDto;
 }
 
+export class NotificationGroupDto {
+  type: NotificationType;
+  total: number;
+  unreadCount: number;
+}
 export class NotificationsPageDto extends Paginated<NotificationDto> {
+  groups?: NotificationGroupDto[];
   unreadCount: number;
 }
 
 export class NotificationRecentDto {
+  silent?: boolean;
   id: string;
   type: NotificationType;
   createdAt: string;

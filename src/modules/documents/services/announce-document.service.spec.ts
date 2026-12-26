@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 
 import { GetUsersService } from 'src/core/user/services/get-user.service';
@@ -17,6 +18,8 @@ const document = (path?: string): DocumentEntity =>
     description: 'Como conduzir a visita semanal.',
     route: path ? { path } : null,
   }) as DocumentEntity;
+
+const inbox = { publish: jest.fn(), close: jest.fn() };
 
 describe('AnnounceDocumentService', () => {
   const emailService = { sendDocumentPublished: jest.fn() };
@@ -42,6 +45,7 @@ describe('AnnounceDocumentService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         AnnounceDocumentService,
         { provide: EmailService, useValue: emailService },
         { provide: GetUsersService, useValue: getUsersService },

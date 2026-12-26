@@ -1,3 +1,4 @@
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
 import { Test } from '@nestjs/testing';
 
 import { GetClubRecipientsService } from 'src/modules/clubs/services/get-club-recipients.service';
@@ -28,6 +29,8 @@ const pendency = (
 const teacher = { id: 'teacher-1', name: 'Ana', email: 'ana@exemplo.com' };
 const coordinator = { id: 'coord-1', name: 'Bia', email: 'bia@exemplo.com' };
 
+const inbox = { publish: jest.fn(), close: jest.fn() };
+
 describe('NotifyMissingPagelaService', () => {
   const clubControlService = { listClubsWithMissingPagela: jest.fn() };
   const resolvePagelaWeekService = { resolve: jest.fn() };
@@ -51,6 +54,7 @@ describe('NotifyMissingPagelaService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: CreateInboxService, useValue: inbox },
         NotifyMissingPagelaService,
         { provide: ClubControlService, useValue: clubControlService },
         {

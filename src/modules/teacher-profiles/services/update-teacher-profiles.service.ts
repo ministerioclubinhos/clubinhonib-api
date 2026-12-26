@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import { CreateInboxService } from 'src/modules/notifications/services/create-inbox.service';
+import { NotificationType as Notice } from 'src/modules/notifications/types';
 
 import { AccessContext, UserRole } from 'src/core/auth/auth.types';
 import { AppForbiddenException, ErrorCode } from 'src/shared/exceptions';
@@ -10,6 +13,7 @@ import { assertCanAccessTeacherProfiles } from '../utils';
 /** Vínculo entre professor e clubinho. */
 @Injectable()
 export class UpdateTeacherProfilesService {
+  @Inject(CreateInboxService) private readonly inbox: CreateInboxService;
   constructor(private readonly repo: TeacherProfilesRepository) {}
 
   /**
@@ -45,7 +49,15 @@ export class UpdateTeacherProfilesService {
     // Vincular move o vínculo, então o professor sai do clubinho anterior — e
     // o que limita a operação é o **destino**, checado acima: ninguém empurra
     // professor para o clubinho de outra coordenação.
-    await this.repo.assignTeacherToClub(teacherId, clubId);
+    const change = await this.repo.assignTeacherToClub(teacherId, clubId);
+    if (change)
+      await this.inbox?.publish({
+        type: Notice.TEACHER_CLUB_ASSIGNED,
+        key: randomUUID(),
+        actorId: context.userId,
+        userId: change.userId,
+        detail: 'Clubinho ' + change.number,
+      });
   }
 
   async unassignClub(
@@ -81,7 +93,18 @@ export class UpdateTeacherProfilesService {
       );
     }
 
-    await this.repo.unassignTeacherFromClub(teacherId, expectedClubId);
+    const change = await this.repo.unassignTeacherFromClub(
+      teacherId,
+      expectedClubId,
+    );
+    if (change)
+      await this.inbox?.publish({
+        type: Notice.TEACHER_CLUB_UNASSIGNED,
+        key: randomUUID(),
+        actorId: context.userId,
+        userId: change.userId,
+        detail: 'Clubinho ' + change.number,
+      });
   }
 
   /**
@@ -106,6 +129,18 @@ export class UpdateTeacherProfilesService {
     userId: string,
     clubNumber: number,
   ): Promise<TeacherProfileEntity> {
-    return this.repo.linkTeacherToClubByNumber(userId, clubNumber);
+    const profile = await this.repo.linkTeacherToClubByNumber(
+      userId,
+      clubNumber,
+    );
+    if (profile?.club)
+      await this.inbox?.publish({
+        type: Notice.TEACHER_SELF_LINKED_CLUB,
+        key: randomUUID(),
+        clubId: profile.club.id,
+        actorId: userId,
+        detail: 'Clubinho ' + clubNumber,
+      });
+    return profile;
   }
 }
